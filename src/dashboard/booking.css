@@ -1,0 +1,60 @@
+/* Booking strategy: a single, quiet data table. Theme tokens only, so light and dark both follow. */
+.cd-bs { max-width: 980px; }
+.cd-bs-panel { display: grid; gap: 18px; align-content: start; }
+.cd-bs-panelhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.cd-bs-panelhead h2 { color: var(--cd-text-strong); font-size: 18px; font-weight: 700; }
+.cd-bs-panelhead p { margin-top: 4px; color: var(--cd-muted); font-size: 14px; }
+
+.cd-bs-table { width: 100%; border-collapse: collapse; }
+.cd-bs-table th, .cd-bs-table td { padding: 14px 12px; text-align: left; vertical-align: middle; }
+.cd-bs-table thead th { padding-top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--cd-line); color: var(--cd-faint); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cd-bs-table tbody td { border-bottom: 1px solid var(--cd-line); }
+.cd-bs-table tbody tr:hover { background: var(--cd-inset); }
+.cd-bs-table .is-index { width: 44px; color: var(--cd-faint); font-size: 14px; font-variant-numeric: tabular-nums; }
+.cd-bs-table .is-share { width: 30%; }
+.cd-bs-table .is-input { width: 150px; text-align: right; }
+.cd-bs-table label { display: grid; gap: 3px; cursor: pointer; }
+.cd-bs-table label strong { color: var(--cd-text-strong); font-size: 16px; font-weight: 700; }
+.cd-bs-table label small { color: var(--cd-muted); font-size: 13px; line-height: 1.4; }
+.cd-bs-table tfoot th { color: var(--cd-text-strong); font-size: 16px; font-weight: 700; }
+.cd-bs-table tfoot td, .cd-bs-table tfoot th { padding-top: 16px; border-top: 1px solid var(--cd-inset-border); }
+
+.cd-bs-track { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--cd-track); }
+.cd-bs-track i { display: block; height: 100%; border-radius: inherit; background: var(--cd-accent); transition: width .25s var(--cd-ease); }
+.cd-bs-track.is-total { height: 10px; }
+.cd-bs-track i.is-good { background: var(--cd-good); }
+.cd-bs-track i.is-warn { background: var(--cd-warn); }
+.cd-bs-track i.is-bad { background: var(--cd-bad); }
+
+.cd-bs-range { display: block; width: 100%; height: 8px; margin: 0; appearance: none; border-radius: 999px; background: linear-gradient(90deg, var(--cd-accent) var(--bs-fill, 0%), var(--cd-track) var(--bs-fill, 0%)); cursor: pointer; outline: none; }
+.cd-bs-range::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border: 3px solid var(--cd-text-strong); border-radius: 50%; background: var(--cd-accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); transition: transform .12s; }
+.cd-bs-range::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid var(--cd-text-strong); border-radius: 50%; background: var(--cd-accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.cd-bs-range:hover::-webkit-slider-thumb, .cd-bs-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.cd-bs-range:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-focus) 35%, transparent); }
+.cd-bs-range:disabled { opacity: .55; cursor: not-allowed; }
+.cd-bs-input { width: 130px; height: 42px; margin-left: auto; }
+.cd-bs-input input { text-align: right; font-weight: 700; }
+.cd-bs-sum { display: inline-block; padding-right: 2px; font-size: 20px; font-variant-numeric: tabular-nums; }
+.cd-bs-sum.is-good { color: var(--cd-good); }
+.cd-bs-sum.is-warn { color: var(--cd-warn); }
+.cd-bs-sum.is-bad { color: var(--cd-bad); }
+
+.cd-bs-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--cd-muted); font-size: 14px; }
+.cd-bs-status.is-good { color: var(--cd-good); }
+.cd-bs-status.is-warn { color: var(--cd-warn); }
+.cd-bs-status.is-bad, .cd-bs-status.is-error { color: var(--cd-bad); }
+.cd-bs-viewonly { color: var(--cd-faint); font-size: 13.5px; }
+
+@media (min-width: 1024px) {
+  .cd-page-settings .cd-bs { grid-template-rows: auto auto auto; align-content: start; }
+  .cd-page-settings .cd-bs .cd-st-savebar { align-self: start; }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .cd-page-settings .cd-bs-table th, .cd-page-settings .cd-bs-table td { padding-block: 9px; }
+  .cd-page-settings .cd-bs-table label small { display: none; }
+}
+@media (max-width: 700px) {
+  .cd-bs-table .is-share, .cd-bs-table .is-index { display: none; }
+  .cd-bs-table .is-input { width: 120px; }
+  .cd-bs-input { width: 110px; }
+}

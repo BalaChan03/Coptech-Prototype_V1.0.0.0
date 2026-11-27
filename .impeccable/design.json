@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T10:49:00+05:30",
+  "title": "Design System: Coptech",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Signal Blue", "canonical": "#315efb", "tonalRamp": ["#101e59", "#1b318f", "#2344c3", "#315efb", "#6a8aff", "#a6baff", "#d8e1ff", "#f5f7ff"] },
+      "primary-deep": { "role": "primary", "displayName": "Deep Signal", "canonical": "#2149e5", "tonalRamp": ["#0d173f", "#14276d", "#19369e", "#2149e5", "#5274ee", "#8ca4f5", "#c6d2fb", "#f3f5fe"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#182536", "tonalRamp": ["#0a1018", "#101923", "#182536", "#334052", "#66758a", "#8491a2", "#c8d0da", "#f4f7fb"] },
+      "slate": { "role": "neutral", "displayName": "Slate Rail", "canonical": "#192634", "tonalRamp": ["#0b1219", "#121b25", "#192634", "#354454", "#66758a", "#8e9aaa", "#c7cfd8", "#f4f7fb"] },
+      "ground": { "role": "neutral", "displayName": "Cool Ground", "canonical": "#f4f7fb", "tonalRamp": ["#101821", "#283544", "#526172", "#8591a0", "#adb7c3", "#d1d8e0", "#e8edf3", "#f4f7fb"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Sign-in story headline." },
+      "body": { "displayName": "Body", "purpose": "Form labels, workspace content and supporting copy." }
+    },
+    "shadows": [
+      { "name": "soft-surface", "value": "0 12px 32px rgba(19, 38, 70, .07)", "purpose": "Subtle separation for major white surfaces." },
+      { "name": "menu-lift", "value": "0 18px 42px rgba(14, 33, 58, .16)", "purpose": "Elevation for popovers and menus." }
+    ],
+    "motion": [
+      { "name": "standard-ease", "value": "cubic-bezier(.2, .8, .2, 1)", "purpose": "Short, interruptible control and surface transitions." }
+    ],
+    "breakpoints": [
+      { "name": "compact-wide", "value": "1220px" },
+      { "name": "tablet", "value": "960px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "small-mobile", "value": "520px" }
+    ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Signal Blue action for sign-in and approval.", "html": "<button class=\"ds-button\">Sign in</button>", "css": ".ds-button { background: #315efb; color: #fff; min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; font: 700 14px Manrope, sans-serif; transition: background .16s, transform .16s; } .ds-button:hover { background: #2149e5; transform: translateY(-1px); } .ds-button:focus-visible { outline: 3px solid rgba(49,94,251,.45); outline-offset: 3px; }" },
+    { "name": "Text Field", "kind": "input", "refersTo": "input-field", "description": "Labeled white entry with visible focus and inline validation.", "html": "<label class=\"ds-label\">Username<input class=\"ds-input\" placeholder=\"you@coptech\"></label>", "css": ".ds-label { display: grid; gap: 6px; color: #182536; font: 600 12px Manrope, sans-serif; } .ds-input { min-height: 44px; padding: 0 12px; border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: #182536; font: 400 14px Manrope, sans-serif; } .ds-input:focus-visible { outline: 3px solid rgba(49,94,251,.45); outline-offset: 3px; }" },
+    { "name": "Navigation Link", "kind": "nav", "refersTo": "workspace-navigation", "description": "Icon-and-label navigation in the dark slate workspace rail.", "html": "<button class=\"ds-nav\">Overview</button>", "css": ".ds-nav { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #b7c1ce; font: 600 12px Manrope, sans-serif; } .ds-nav:hover, .ds-nav:focus-visible { background: rgba(255,255,255,.08); color: #fff; outline: 2px solid #8098ff; outline-offset: 2px; }" },
+    { "name": "Status Chip", "kind": "chip", "refersTo": "status-waiting", "description": "Compact semantic status with a visible word label.", "html": "<span class=\"ds-chip\">Waiting for review</span>", "css": ".ds-chip { display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 20px; background: #fff5e7; color: #ad6b11; font: 700 11px Manrope, sans-serif; }" },
+    { "name": "Surface Card", "kind": "card", "refersTo": "card", "description": "White work surface with a fine cool border.", "html": "<section class=\"ds-card\"><strong>Request details</strong></section>", "css": ".ds-card { padding: 16px; border: 1px solid #e4eaf1; border-radius: 13px; background: #fff; color: #182536; box-shadow: 0 2px 8px rgba(29,49,80,.025); font: 400 14px Manrope, sans-serif; }" }
+  ],
+  "narrative": {
+    "northStar": "Signal Glass",
+    "overview": "Coptech makes copper operations easy to scan. A vivid blue sign-in portal illustrates a sample cathode handoff; the signed-in workspace preserves a dark slate rail and cool-white surface around supplier-filtered copper close, SBI TT, PNDL/DNPL, landing cost, division operations, product utilization, charges and alerts. Manrope, precise status language and restrained copper chart marks keep attention on work. All figures are illustrative and client-side.",
+    "keyCharacteristics": ["Crisp electric blue accent", "Cool slate workspace navigation", "Fine cool borders, Manrope typography and tabular metrics", "Copper warmth reserved for commodity and exposure data", "Authentication and illustrative-data disclosures remain visible without a bold Prototype only label"],
+    "rules": [
+      { "name": "The Signal Rule", "body": "Blue communicates brand, focus and primary action; status colors retain their semantic meanings.", "section": "colors" },
+      { "name": "The Useful Depth Rule", "body": "Translucency and shadow distinguish a real layer or active focus; do not add them as decoration.", "section": "elevation" }
+    ],
+    "dos": ["Do use Manrope, Signal Blue and cool slate/white surfaces consistently.", "Do preserve visible field labels, keyboard focus, status words and touch-sized controls.", "Do label synthetic records and client-only changes as prototype behavior."],
+    "donts": ["Don't imply that demo credentials, team controls, policy switches or approvals connect to production systems.", "Don't use status color alone; retain a readable status label.", "Don't add decorative translucency or shadow without a distinct layer."]
+  }
+}

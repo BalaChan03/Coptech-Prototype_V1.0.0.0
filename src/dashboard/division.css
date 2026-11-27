@@ -1,0 +1,43 @@
+/* Division master. Uses the shared theme tokens, so it follows light and dark automatically. */
+.cd-dv { display: grid; gap: var(--cd-gap); min-width: 0; }
+.cd-dv-head h1 { margin-top: 3px; color: var(--cd-text-strong); font-size: 22px; font-weight: 400; line-height: 1.2; }
+.cd-dv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cd-gap); align-items: start; }
+.cd-dv-list { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cd-dv-list .cd-section-titles h2 { margin-top: 3px; color: var(--cd-text-strong); font-size: 20px; font-weight: 700; line-height: 1.2; }
+
+.cd-dv-items { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cd-dv-items li { display: flex; align-items: center; gap: 12px; min-height: 52px; border: 1px solid var(--cd-inset-border); border-radius: var(--cd-radius-inner); padding: 8px 10px 8px 12px; background: var(--cd-inset); transition: border-color .15s; }
+.cd-dv-items li:hover { border-color: var(--cd-selected-border); }
+.cd-dv-index { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--cd-eyebrow); background: var(--cd-chip-bg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-dv-items strong { flex: 1; min-width: 0; overflow: hidden; color: var(--cd-text-strong); font-size: 16px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.cd-dv-discount { display: grid; justify-items: end; gap: 1px; margin-left: auto; padding-right: 6px; white-space: nowrap; }
+.cd-dv-discount small { color: var(--cd-faint); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+.cd-dv-discount b { color: var(--cd-accent); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cd-dv-field label small { margin-left: 4px; color: var(--cd-faint); font-weight: 400; }
+/* One joined control: [ $ | amount | per MT ] with a single outline. */
+.cd-dv-money { display: flex; align-items: stretch; height: 50px; overflow: hidden; border: 1px solid var(--cd-chip-border); border-radius: 12px; background: var(--cd-chip-bg); transition: border-color .15s, box-shadow .15s; }
+.cd-dv-money:focus-within { border-color: var(--cd-selected-border); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-focus) 25%, transparent); }
+.cd-dv-money[data-invalid='true'] { border-color: var(--cd-bad); }
+.cd-dv-money > span, .cd-dv-money > em { display: grid; place-items: center; flex: 0 0 auto; background: var(--cd-inset); color: var(--cd-eyebrow); font-style: normal; font-weight: 700; white-space: nowrap; }
+.cd-dv-money > span { width: 48px; border-right: 1px solid var(--cd-inset-border); font-size: 18px; }
+.cd-dv-money > em { padding: 0 16px; border-left: 1px solid var(--cd-inset-border); color: var(--cd-muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.cd-dv-field .cd-dv-money input { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; padding: 0 14px; outline: none; box-shadow: none; background: transparent; font-size: 18px; font-variant-numeric: tabular-nums; }
+.cd-dv-field .cd-dv-money input:focus { border: 0; box-shadow: none; }
+.cd-dv-actions { display: inline-flex; gap: 6px; }
+.cd-dv-actions .cd-icon-button { width: 34px; height: 34px; display: inline-grid; }
+.cd-dv-empty { border: 1px dashed var(--cd-inset-border); border-radius: var(--cd-radius-inner); padding: 26px 16px; color: var(--cd-muted); text-align: center; }
+.cd-dv-foot { color: var(--cd-faint); font-size: 13px; }
+
+.cd-dv-dialog { width: min(100%, 480px); }
+.cd-dv-field { display: grid; gap: 7px; margin-top: 18px; }
+.cd-dv-field label { color: var(--cd-text); font-size: 13.5px; font-weight: 700; }
+.cd-dv-field input { height: 46px; border: 1px solid var(--cd-chip-border); border-radius: 10px; padding: 0 14px; color: var(--cd-text-strong); background: var(--cd-chip-bg); font: inherit; font-size: 16px; outline: none; }
+.cd-dv-field input::placeholder { color: var(--cd-faint); }
+.cd-dv-field input:focus { border-color: var(--cd-selected-border); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-focus) 25%, transparent); }
+.cd-dv-field input[aria-invalid='true'] { border-color: var(--cd-bad); }
+.cd-dv-error { display: flex; align-items: center; gap: 6px; color: var(--cd-bad); font-size: 13.5px; }
+.cd-dv-dialog .cd-dialog-actions { margin-top: 20px; }
+
+@media (max-width: 900px) {
+  .cd-dv-grid { grid-template-columns: minmax(0, 1fr); }
+}

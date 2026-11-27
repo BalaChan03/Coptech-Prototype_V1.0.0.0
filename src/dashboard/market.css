@@ -1,0 +1,84 @@
+﻿/* Market data: trading-terminal style panels around TradingView lightweight-charts. Theme tokens only (light and dark). */
+.cd-mk { display: grid; gap: var(--cd-gap); min-width: 0; align-content: start; }
+.cd-main.cd-page-market { padding-top: 6px; }
+.cd-mk .cd-st-head h1 { margin-top: 2px; color: var(--cd-text-strong); font-size: 24px; font-weight: 700; line-height: 1.2; }
+
+/* Export (top right) */
+.cd-mk .cd-st-head { flex-wrap: wrap; }
+.cd-mk-export { position: relative; margin-left: auto; }
+.cd-mk-export > .cd-button { gap: 8px; }
+.cd-mk-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 2px; width: 250px; border: 1px solid var(--cd-selected-border); border-radius: 12px; padding: 8px; background: var(--cd-page); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); }
+.cd-mk-menu > p { margin: 0; padding: 4px 10px 8px; border-bottom: 1px solid var(--cd-line); color: var(--cd-muted); font-size: 12.5px; }
+.cd-mk-menu > p b { color: var(--cd-text-strong); }
+.cd-mk-menu button { display: grid; gap: 1px; width: 100%; border: 0; border-radius: 8px; padding: 9px 10px; color: var(--cd-text); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.cd-mk-menu button:hover, .cd-mk-menu button:focus-visible { background: var(--cd-inset); outline: none; }
+.cd-mk-menu strong { color: var(--cd-text-strong); font-size: 14.5px; }
+.cd-mk-menu small { color: var(--cd-muted); font-size: 12.5px; }
+
+/* Ticker strip (watchlist) */
+.cd-mk-tickers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cd-gap); }
+.cd-mk-ticker { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'head head' 'price spark' 'change spark' 'stamp stamp'; column-gap: 12px; row-gap: 2px; overflow: hidden; border: 1px solid var(--cd-inset-border); border-radius: var(--cd-radius-inner); padding: 12px 16px; background: var(--cd-inset); transition: border-color .15s, transform .15s; }
+.cd-mk-ticker:hover { border-color: var(--cd-selected-border); transform: translateY(-1px); }
+.cd-mk-ticker > header { grid-area: head; display: flex; align-items: baseline; gap: 8px; }
+.cd-mk-ticker > header b { color: var(--cd-eyebrow); font-size: 12px; letter-spacing: .1em; }
+.cd-mk-ticker > header span { color: var(--cd-muted); font-size: 12.5px; }
+.cd-mk-ticker > strong { grid-area: price; color: var(--cd-text-strong); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.cd-mk-ticker > .cd-mk-change { grid-area: change; }
+.cd-mk-ticker > i { grid-area: stamp; margin-top: 4px; color: var(--cd-faint); font-size: 12px; font-style: normal; }
+.cd-mk-spark { grid-area: spark; align-self: center; width: 92px; height: 34px; overflow: visible; }
+.cd-mk-spark polyline { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cd-mk-spark.is-up polyline { stroke: var(--cd-good); }
+.cd-mk-spark.is-down polyline { stroke: var(--cd-bad); }
+
+.cd-mk-change { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-muted); white-space: nowrap; }
+.cd-mk-change.is-up { color: var(--cd-good); }
+.cd-mk-change.is-down { color: var(--cd-bad); }
+
+/* Chart panels */
+.cd-mk-panel { display: grid; gap: 0; min-width: 0; padding: 0; overflow: hidden; }
+.cd-mk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 16px; border-bottom: 1px solid var(--cd-line); }
+.cd-mk-symbol { display: flex; align-items: center; gap: 12px; }
+.cd-mk-symbol h2 { color: var(--cd-text-strong); font-size: 18px; font-weight: 700; line-height: 1.2; }
+.cd-mk-symbol p { margin-top: 1px; color: var(--cd-muted); font-size: 12.5px; }
+.cd-mk-badge { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--cd-selected-border); border-radius: 10px; color: var(--cd-selected-text); background: var(--cd-selected-bg); font-size: 13px; font-weight: 800; letter-spacing: .04em; }
+.cd-mk-badge.is-fx { font-size: 18px; }
+.cd-mk-last { display: flex; align-items: baseline; gap: 12px; }
+.cd-mk-last strong { color: var(--cd-text-strong); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-mk-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.cd-mk-range { display: inline-flex; gap: 2px; border: 1px solid var(--cd-inset-border); border-radius: 10px; padding: 3px; background: var(--cd-inset); }
+.cd-mk-range button { height: 30px; min-width: 44px; border: 0; border-radius: 7px; padding: 0 12px; color: var(--cd-muted); background: transparent; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cd-mk-range button:hover { color: var(--cd-text-strong); }
+.cd-mk-range button.is-selected { color: var(--cd-selected-text); background: var(--cd-selected-bg); box-shadow: inset 0 0 0 1px var(--cd-selected-border); }
+.cd-mk-toggle { display: inline-flex; align-items: center; gap: 8px; height: 36px; border: 1px solid var(--cd-chip-border); border-radius: 10px; padding: 0 14px; color: var(--cd-muted); background: var(--cd-chip-bg); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cd-mk-toggle i { width: 18px; height: 0; border-top: 2px dashed var(--cd-faint); }
+.cd-mk-toggle.is-on { border-color: var(--cd-selected-border); color: var(--cd-text-strong); }
+.cd-mk-toggle.is-on i { border-top-color: var(--cd-accent); }
+
+/* OHLC legend (follows the crosshair) */
+.cd-mk-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-height: 38px; padding: 8px 16px 0; color: var(--cd-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.cd-mk-legend > b { color: var(--cd-text-strong); font-size: 13px; }
+.cd-mk-legend span em { margin-left: 5px; color: var(--cd-text-strong); font-style: normal; font-weight: 700; }
+.cd-mk-legend span em.is-up { color: var(--cd-good); }
+.cd-mk-legend span em.is-down { color: var(--cd-bad); }
+.cd-mk-legend .is-future { color: var(--cd-accent); }
+.cd-mk-legend .is-future em { color: var(--cd-accent); }
+
+.cd-mk-canvas { width: 100%; height: 400px; min-width: 0; padding: 0 4px 4px; }
+.cd-mk-canvas.is-short { height: 280px; }
+/* The library draws its own canvas; keep its price scale labels readable on both themes. */
+.cd-mk-canvas a[href*='tradingview'] { opacity: .5; }
+
+/* Grid */
+.cd-mk-grid-card { min-height: 0; }
+.cd-mk-scroll { max-height: 380px; }
+.cd-mk .cd-pr-table.is-list { min-width: 560px; }
+.cd-mk .cd-pr-table td.is-time { color: var(--cd-muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  .cd-mk-tickers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .cd-mk-tickers { grid-template-columns: minmax(0, 1fr); }
+  .cd-mk-tools { margin-left: 0; }
+  .cd-mk-canvas { height: 320px; }
+}

@@ -1,0 +1,88 @@
+﻿/* Ledger: statement with credit / debit bands and the fund blockage table. Theme tokens only (light and dark). */
+.cd-lg { display: grid; gap: var(--cd-gap); min-width: 0; align-content: start; }
+.cd-main.cd-page-ledger { padding-top: 6px; }
+.cd-lg .cd-st-head h1 { margin-top: 2px; color: var(--cd-text-strong); font-size: 24px; font-weight: 700; line-height: 1.2; }
+.cd-lg-tiles > div:nth-child(4)::before { background: var(--cd-accent); }
+.cd-lg-sheethead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cd-lg-scroll { max-height: 560px; }
+.cd-lg-table { min-width: 1500px; }
+.cd-lg-table th, .cd-lg-table td { padding: 9px 12px; }
+.cd-lg-table thead tr.cd-pt-bands th { position: sticky; top: 0; z-index: 4; padding: 8px 12px; font-size: 12px; letter-spacing: .08em; text-align: center; text-transform: uppercase; white-space: normal; }
+.cd-lg-table thead tr.cd-lg-sub th { position: sticky; top: 33px; z-index: 4; font-size: 12.5px; text-align: right; white-space: normal; }
+.cd-lg-table .b-plain { color: var(--cd-text); background: color-mix(in srgb, var(--cd-page) 88%, var(--cd-accent) 12%); text-align: right; vertical-align: middle; }
+.cd-lg-table .b-plain.is-left { text-align: left; }
+.cd-lg-table .b-credit { color: var(--cd-good); background: color-mix(in srgb, var(--cd-page) 84%, var(--cd-good) 16%); }
+.cd-lg-table .b-debit { color: var(--cd-bad); background: color-mix(in srgb, var(--cd-page) 84%, var(--cd-bad) 16%); }
+.cd-lg-table .b-credit-sub { color: var(--cd-text); background: color-mix(in srgb, var(--cd-page) 91%, var(--cd-good) 9%); }
+.cd-lg-table .b-debit-sub { color: var(--cd-text); background: color-mix(in srgb, var(--cd-page) 91%, var(--cd-bad) 9%); }
+.cd-lg-table td.c-credit { background: color-mix(in srgb, var(--cd-good) 6%, transparent); }
+.cd-lg-table td.c-debit { background: color-mix(in srgb, var(--cd-bad) 6%, transparent); }
+.cd-lg-table td.c-credit.is-strong { color: var(--cd-good); }
+.cd-lg-table td.c-debit.is-strong { color: var(--cd-bad); }
+.cd-lg-table tbody th { color: var(--cd-text-strong); font-weight: 700; }
+.cd-lg-table tfoot th, .cd-lg-table tfoot td { position: static; }
+.cd-lg-group { grid-column: 1 / -1; margin: 6px 0 -6px; color: var(--cd-text-strong); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cd-lg-group.is-credit { color: var(--cd-good); }
+.cd-lg-group.is-debit { color: var(--cd-bad); }
+
+.cd-lg-block .cd-pr-scroll { max-height: none; }
+.cd-lg-block-table { min-width: 640px; }
+.cd-lg-block-table th, .cd-lg-block-table td { padding: 12px 16px; }
+.cd-lg-block-table thead th { background: color-mix(in srgb, var(--cd-page) 82%, var(--cd-warn) 18%); color: var(--cd-warn); font-size: 12.5px; }
+.cd-lg-cat { display: grid; gap: 1px; }
+.cd-lg-cat b { color: var(--cd-text-strong); font-size: 15px; }
+.cd-lg-cat small { color: var(--cd-muted); font-size: 12px; font-weight: 400; }
+.cd-lg-block-table tfoot td, .cd-lg-block-table tfoot th { position: static; font-size: 16px; }
+.cd-lg-block-table tfoot td { color: var(--cd-warn); }
+.cd-lg-qty { width: 120px; height: 34px; border: 1px solid var(--cd-chip-border); border-radius: 8px; padding: 0 10px; color: var(--cd-text-strong); background: var(--cd-chip-bg); font: inherit; font-size: 14px; text-align: right; outline: none; }
+.cd-lg-qty:focus { border-color: var(--cd-selected-border); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-focus) 25%, transparent); }
+.cd-lg-rates { display: flex; flex-wrap: wrap; gap: 12px; }
+.cd-lg-rates label { display: flex; align-items: center; gap: 8px; color: var(--cd-muted); font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.cd-lg-rates .cd-st-money { width: 150px; height: 38px; }
+.cd-lg-rates .cd-st-money input { text-align: right; font-weight: 700; }
+
+/* --- Redesign: balance chart, fund blockage cards, polished statement ------------------------------ */
+.cd-lg-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--cd-gap); align-items: stretch; }
+.cd-lg-panel { display: grid; gap: 14px; align-content: start; min-width: 0; padding: 18px 20px; }
+.cd-lg-panelhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cd-lg-panelhead h2 { color: var(--cd-text-strong); font-size: 18px; font-weight: 700; }
+.cd-lg-panelhead p { margin-top: 2px; color: var(--cd-muted); font-size: 13px; }
+
+.cd-lg-chartwrap { display: grid; gap: 8px; }
+.cd-lg-chart { display: block; width: 100%; height: auto; max-height: 260px; color: var(--cd-good); overflow: visible; }
+.cd-lg-chart.is-down { color: var(--cd-bad); }
+.cd-lg-grid { stroke: var(--cd-line); stroke-width: 1; stroke-dasharray: 3 5; }
+.cd-lg-line { stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.cd-lg-dot { fill: var(--cd-page); stroke: currentColor; stroke-width: 2; }
+.cd-lg-dot.is-last { fill: currentColor; stroke: var(--cd-text-strong); }
+.cd-lg-axis { fill: var(--cd-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.cd-lg-chartnote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 0; color: var(--cd-muted); font-size: 12.5px; }
+.cd-lg-chartnote .is-up { color: var(--cd-good); font-weight: 700; }
+.cd-lg-chartnote .is-down { color: var(--cd-bad); font-weight: 700; }
+
+.cd-lg-fundtotal { color: var(--cd-warn); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-lg-share { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: var(--cd-track); }
+.cd-lg-share i { display: block; height: 100%; min-width: 0; transition: width .3s var(--cd-ease); }
+.cd-lg-funds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cd-lg-funds li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--cd-inset-border); border-left: 4px solid var(--dot); border-radius: var(--cd-radius-inner); padding: 10px 12px; background: var(--cd-inset); }
+.cd-lg-fundqty { display: grid; gap: 1px; justify-items: end; }
+.cd-lg-fundqty b { color: var(--cd-text-strong); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cd-lg-fundqty small, .cd-lg-fundamt small { color: var(--cd-muted); font-size: 11.5px; }
+.cd-lg-fundamt { display: grid; gap: 1px; justify-items: end; min-width: 108px; }
+.cd-lg-fundamt b { color: var(--cd-text-strong); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cd-lg-note { margin: 0; color: var(--cd-faint); font-size: 12px; line-height: 1.5; }
+.cd-lg-fund .cd-lg-rates { justify-content: space-between; }
+
+/* Statement */
+.cd-lg-table tbody tr:nth-child(even) th, .cd-lg-table tbody tr:nth-child(even) td { background-image: linear-gradient(color-mix(in srgb, var(--cd-text-strong) 3%, transparent), color-mix(in srgb, var(--cd-text-strong) 3%, transparent)); }
+.cd-lg-table tbody tr:hover th, .cd-lg-table tbody tr:hover td { background-image: linear-gradient(color-mix(in srgb, var(--cd-accent) 9%, transparent), color-mix(in srgb, var(--cd-accent) 9%, transparent)); }
+.cd-lg-date { display: grid; gap: 0; }
+.cd-lg-date b { color: var(--cd-text-strong); font-size: 14px; }
+.cd-lg-date small { color: var(--cd-faint); font-size: 11.5px; font-weight: 400; }
+.cd-lg-close { display: inline-block; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-lg-close.is-up { color: var(--cd-good); background: color-mix(in srgb, var(--cd-good) 12%, transparent); }
+.cd-lg-close.is-down { color: var(--cd-bad); background: color-mix(in srgb, var(--cd-bad) 12%, transparent); }
+.cd-lg-table tfoot th, .cd-lg-table tfoot td { border-top: 2px solid var(--cd-inset-border); color: var(--cd-text-strong); font-size: 14.5px; }
+
+@media (max-width: 1100px) { .cd-lg-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .cd-lg-funds li { grid-template-columns: minmax(0, 1fr) auto; } .cd-lg-fundqty { grid-column: 1 / -1; justify-items: start; } }
