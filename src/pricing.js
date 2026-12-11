@@ -1,7 +1,7 @@
-// Copper price engine for the Booking page: ₹/kg prices per booking strategy, the previous-fortnight selling
+// Copper price engine for the Booking page: INR/KG prices per booking strategy, the previous-fortnight selling
 // price, and a simple forecast that tells which strategies are expected to beat a selling price.
 //
-// Price per kg  = ((LME + premium + strategy adder) × multiplication factor × SBI TT + conversion cost) / 1000
+// Price per KG  = ((LME + premium + strategy adder) × multiplication factor × SBI TT + conversion cost) / 1000
 // (the same shape as the rule book: (((LME + 190) × 1.0475) × TT + 6200) / 1000), less the supplier discounts.
 
 import { scheduleEntryOn } from './supplier.js'
@@ -32,12 +32,14 @@ export function termsFor(supplier, date) {
   // meaningless, so those fall back to the rule book value instead.
   const within = (value, low, high, fallback) => (Number.isFinite(Number(value)) && Number(value) >= low && Number(value) <= high ? Number(value) : fallback)
   const premiumUnit = supplier?.premium?.unit || 'USD/MT'
-  const conversionUnit = supplier?.conversionCost?.unit || 'INR/MT'
+  const transaction = supplier?.transactionCost
+  const hasTransaction = transaction !== undefined && transaction !== null && transaction !== '' && Number.isFinite(Number(transaction))
+  const conversionUnit = hasTransaction ? 'USD/MT' : supplier?.conversionCost?.unit || 'INR/MT'
   return {
     premium: within(premium?.value, 0, premiumUnit.startsWith('INR') ? 100000 : 1000, premiumUnit.startsWith('INR') ? 17860 : 190), premiumUnit,
     factor: within(factor?.value, 0.5, 2, 1.0475),
-    conversion: within(conversion?.value, 0, conversionUnit.startsWith('USD') ? 500 : 50000, conversionUnit.startsWith('USD') ? 66 : 6200), conversionUnit,
-    discount: within(Number(supplier?.annualDiscount || 0) + Number(supplier?.monthlyDiscount || 0), 0, 1000, 0), // USD per tonne
+    conversion: within(hasTransaction ? transaction : conversion?.value, 0, conversionUnit.startsWith('USD') ? 500 : 50000, conversionUnit.startsWith('USD') ? 66 : 6200), conversionUnit,
+    discount: within(Number(supplier?.annualDiscount || 0) + Number(supplier?.monthlyDiscount || 0), 0, 1000, 0), // USD per MT
   }
 }
 
@@ -67,7 +69,7 @@ export function makeContext(market) {
   return { lastDate, value: (date) => ({ lme: at(lme, lmeDates, date, lmeDrift), tt: at(tt, ttDates, date, ttDrift), projected: date > lastDate }) }
 }
 
-/** ₹ per kg for one day. */
+/** INR per KG for one day. */
 export function priceKg(ctx, date, strategy, terms, withDiscount) {
   const { lme, tt } = ctx.value(date)
   const premium = terms.premiumUnit.startsWith('INR') ? terms.premium / tt : terms.premium
@@ -103,7 +105,7 @@ export function windowDays(strategy, refDate) {
   return days.length ? days : [refDate || `${month}-01`]
 }
 
-/** ₹ per kg a strategy links at (before the supplier discounts unless asked), for a coil's strategy object. */
+/** INR per KG a strategy links at (before the supplier discounts unless asked), for a coil's strategy object. */
 export function linkedPriceFor(ctx, strategy, terms, refDate, withDiscount = false) {
   const days = windowDays(strategy, refDate)
   return days.reduce((sum, day) => sum + priceKg(ctx, day, strategy.pricingType, terms, withDiscount), 0) / days.length

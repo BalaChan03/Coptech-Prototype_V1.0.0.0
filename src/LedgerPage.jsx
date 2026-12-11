@@ -1,4 +1,5 @@
 ﻿import { useMemo, useRef, useState } from 'react'
+import DatePicker from './DatePicker.jsx'
 import Icon from './Icon.jsx'
 import { Overlay, useModal } from './modal.jsx'
 import { useToast } from './toast.jsx'
@@ -28,7 +29,7 @@ function EntryDialog({ supplier, entry, defaultDate, onSave, onClose }) {
             <button className="cd-icon-button" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
           </div>
           <div className="cd-pr-formgrid">
-            <div className="cd-dv-field is-wide"><label htmlFor="lg-date">Date</label><input id="lg-date" className="cd-pr-select" type="date" value={form.date} onChange={(event) => set('date', event.target.value)} />{error && <p className="cd-dv-error" role="alert"><Icon name="warning" size={14} />{error}</p>}</div>
+            <div className="cd-dv-field is-wide"><label htmlFor="lg-date">Date</label><DatePicker id="lg-date" className="cd-pr-select" value={form.date} onChange={(event) => set('date', event.target.value)} />{error && <p className="cd-dv-error" role="alert"><Icon name="warning" size={14} />{error}</p>}</div>
             <p className="cd-lg-group is-credit">Credit</p>
             {CREDIT_FIELDS.map(input)}
             <p className="cd-lg-group is-debit">Debit</p>
@@ -54,7 +55,7 @@ function DeleteDialog({ label, onConfirm, onClose }) {
   </Overlay>
 }
 
-const short = (value) => { const abs = Math.abs(value); const sign = value < 0 ? '-' : ''; return abs >= 1e7 ? `${sign}₹${(abs / 1e7).toFixed(2)} Cr` : abs >= 1e5 ? `${sign}₹${(abs / 1e5).toFixed(2)} L` : `${sign}₹${Math.round(abs).toLocaleString('en-IN')}` }
+const short = (value) => { const abs = Math.abs(value); const sign = value < 0 ? '-' : ''; return abs >= 1e7 ? `${sign}INR ${(abs / 1e7).toFixed(2)} Cr` : abs >= 1e5 ? `${sign}INR ${(abs / 1e5).toFixed(2)} L` : `${sign}INR ${Math.round(abs).toLocaleString('en-IN')}` }
 
 /** Closing balance through the month: an area line, one point per ledger entry. */
 function BalanceChart({ rows, opening }) {
@@ -77,7 +78,7 @@ function BalanceChart({ rows, opening }) {
       {[0, 0.5, 1].map((fraction) => <line key={fraction} x1={pad.l} x2={w - pad.r} y1={pad.t + fraction * (h - pad.t - pad.b)} y2={pad.t + fraction * (h - pad.t - pad.b)} className="cd-lg-grid" />)}
       <path d={area} fill="url(#lg-area)" />
       <path d={line} className="cd-lg-line" fill="none" />
-      {points.map((point, index) => <circle key={index} cx={x(index)} cy={y(point.value)} r={index === points.length - 1 ? 5 : 3} className={index === points.length - 1 ? 'cd-lg-dot is-last' : 'cd-lg-dot'}><title>{`${point.label} · ₹${money(point.value)}`}</title></circle>)}
+      {points.map((point, index) => <circle key={index} cx={x(index)} cy={y(point.value)} r={index === points.length - 1 ? 5 : 3} className={index === points.length - 1 ? 'cd-lg-dot is-last' : 'cd-lg-dot'}><title>{`${point.label} · INR ${money(point.value)}`}</title></circle>)}
       <text x={pad.l} y={h - 6} className="cd-lg-axis">{rows.length ? slashDate(rows[0].entry.date).slice(0, 5) : ''}</text>
       <text x={w - pad.r} y={h - 6} textAnchor="end" className="cd-lg-axis">{rows.length ? slashDate(rows.at(-1).entry.date).slice(0, 5) : ''}</text>
       <text x={pad.l} y={12} className="cd-lg-axis">{short(hi)}</text>
@@ -177,18 +178,17 @@ export default function LedgerPage({ permissions, suppliers = [] }) {
 
     <section className="cd-card cd-pt-controls" aria-label="Ledger filters">
       <label className="cd-pt-field"><span>Supplier</span><select className="cd-pr-select" value={supplier} onChange={(event) => { setPickedSupplier(event.target.value); setPickedMonth(''); setAsOnPick('') }}>{supplierNames.map((name) => <option key={name}>{name}</option>)}</select></label>
-      <label className="cd-pt-field"><span>Month</span><select className="cd-pr-select" value={month} onChange={(event) => { setPickedMonth(event.target.value); setAsOnPick('') }}>{months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label>
-      <label className="cd-pt-field"><span>Fund blockage as on</span><input className="cd-pr-select" type="date" value={asOn} onChange={(event) => setAsOnPick(event.target.value)} /></label>
+      <label className="cd-pt-field"><span>Fund blockage as on</span><DatePicker className="cd-pr-select" value={asOn} onChange={(event) => setAsOnPick(event.target.value)} /></label>
       <span className="cd-pt-divider" aria-hidden="true" />
-      <label className="cd-pt-param"><span>Ledger opening balance</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.base[supplier] ?? ''} placeholder="0.00" readOnly={!permissions.edit} onChange={(event) => setBase(decimalOnly(event.target.value))} /><em>₹</em></span></label>
+      <label className="cd-pt-param"><span>Ledger opening balance</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.base[supplier] ?? ''} placeholder="0.00" readOnly={!permissions.edit} onChange={(event) => setBase(decimalOnly(event.target.value))} /><em>INR</em></span></label>
     </section>
 
     <div className="cd-pt-kpis">
-      <div className="cd-pt-kpi"><span className="cd-pt-kpi-icon"><Icon name="file" size={20} /></span><div><span>Opening balance</span><b>₹{money(opening)}</b><i>{monthLabel(month)}</i></div></div>
-      <div className="cd-pt-kpi is-good"><span className="cd-pt-kpi-icon"><Icon name="trend" size={20} /></span><div><span>Total credit</span><b>₹{money(totalCredit)}</b><i>Discounts, pricing, payments</i></div></div>
-      <div className="cd-pt-kpi is-bad"><span className="cd-pt-kpi-icon"><Icon name="receipt" size={20} /></span><div><span>Total debit</span><b>₹{money(totalDebit)}</b><i>Discounts, pricing, purchases</i></div></div>
-      <div className={`cd-pt-kpi ${tone(closing)}`}><span className="cd-pt-kpi-icon"><Icon name="coins" size={20} /></span><div><span>Closing balance</span><b>₹{money(closing)}</b><i>Opening + credit − debit</i></div></div>
-      <div className="cd-pt-kpi is-warn"><span className="cd-pt-kpi-icon"><Icon name="shield" size={20} /></span><div><span>Fund blocked</span><b>₹{money(blocked)}</b><i>As on {slashDate(asOn)}</i></div></div>
+      <div className="cd-pt-kpi"><span className="cd-pt-kpi-icon"><Icon name="file" size={20} /></span><div><span>Opening balance</span><b>INR {money(opening)}</b><i>{monthLabel(month)}</i></div></div>
+      <div className="cd-pt-kpi is-good"><span className="cd-pt-kpi-icon"><Icon name="trend" size={20} /></span><div><span>Total credit</span><b>INR {money(totalCredit)}</b><i>Discounts, pricing, payments</i></div></div>
+      <div className="cd-pt-kpi is-bad"><span className="cd-pt-kpi-icon"><Icon name="receipt" size={20} /></span><div><span>Total debit</span><b>INR {money(totalDebit)}</b><i>Discounts, pricing, purchases</i></div></div>
+      <div className={`cd-pt-kpi ${tone(closing)}`}><span className="cd-pt-kpi-icon"><Icon name="coins" size={20} /></span><div><span>Closing balance</span><b>INR {money(closing)}</b><i>Opening + credit − debit</i></div></div>
+      <div className="cd-pt-kpi is-warn"><span className="cd-pt-kpi-icon"><Icon name="shield" size={20} /></span><div><span>Fund blocked</span><b>INR {money(blocked)}</b><i>As on {slashDate(asOn)}</i></div></div>
     </div>
 
     <div className="cd-lg-top">
@@ -200,7 +200,7 @@ export default function LedgerPage({ permissions, suppliers = [] }) {
       <section className="cd-card cd-lg-panel cd-lg-fund" aria-labelledby="lg-block-title">
         <div className="cd-lg-panelhead">
           <div><h2 id="lg-block-title">Fund blockage</h2><p>At {supplier} as on {slashDate(asOn)}</p></div>
-          <strong className="cd-lg-fundtotal">₹{money(blocked)}</strong>
+          <strong className="cd-lg-fundtotal">INR {money(blocked)}</strong>
         </div>
         <div className="cd-lg-share" role="img" aria-label="Share of the blocked amount by category">
           {blockRows.map((row) => <i key={row.id} style={{ width: `${shareOf(row)}%`, background: fundColors[row.id] }} />)}
@@ -209,14 +209,14 @@ export default function LedgerPage({ permissions, suppliers = [] }) {
           {blockRows.map((row) => <li key={row.id} style={{ '--dot': fundColors[row.id] }}>
             <span className="cd-lg-cat"><b>{row.name}</b><small>{row.hint}</small></span>
             <span className="cd-lg-fundqty">{row.manual
-              ? <input className="cd-lg-qty" type="text" inputMode="decimal" autoComplete="off" placeholder="0.000" readOnly={!permissions.edit} value={manual[row.id] ?? ''} onChange={(event) => setManual(row.id, decimalOnly(event.target.value))} aria-label={`${row.name} quantity in tons`} />
-              : <b>{fmt(row.qty, 3)}</b>}<small>T × ₹{money(row.rate)}</small></span>
-            <span className="cd-lg-fundamt"><b>₹{money(row.total)}</b><small>{Math.round(shareOf(row))}%</small></span>
+              ? <input className="cd-lg-qty" type="text" inputMode="decimal" autoComplete="off" placeholder="0.000" readOnly={!permissions.edit} value={manual[row.id] ?? ''} onChange={(event) => setManual(row.id, decimalOnly(event.target.value))} aria-label={`${row.name} quantity in MT`} />
+              : <b>{fmt(row.qty, 3)}</b>}<small>MT × INR {money(row.rate)}</small></span>
+            <span className="cd-lg-fundamt"><b>INR {money(row.total)}</b><small>{Math.round(shareOf(row))}%</small></span>
           </li>)}
         </ul>
         <div className="cd-lg-rates">
-          <label><span>SD rate</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.rates.sd} readOnly={!permissions.edit} onChange={(event) => setRate('sd')(decimalOnly(event.target.value))} aria-label="Security deposit rate per tonne" /><em>₹/T</em></span></label>
-          <label><span>FA rate</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.rates.fa} readOnly={!permissions.edit} onChange={(event) => setRate('fa')(decimalOnly(event.target.value))} aria-label="FA charges rate per tonne" /><em>₹/T</em></span></label>
+          <label><span>SD rate</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.rates.sd} readOnly={!permissions.edit} onChange={(event) => setRate('sd')(decimalOnly(event.target.value))} aria-label="Security deposit rate per MT" /><em>INR/MT</em></span></label>
+          <label><span>FA rate</span><span className="cd-st-money"><input type="text" inputMode="decimal" autoComplete="off" value={ledger.rates.fa} readOnly={!permissions.edit} onChange={(event) => setRate('fa')(decimalOnly(event.target.value))} aria-label="FA charges rate per MT" /><em>INR/MT</em></span></label>
         </div>
         <p className="cd-lg-note">PBND = pending quantity of approved PNDL bookings. DBNP = lifted coils with no price linked. Enter the LBNF and LBPP quantities by hand.</p>
       </section>

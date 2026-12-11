@@ -291,3 +291,55 @@
 @media (prefers-reduced-motion: reduce) {
   .cd-sw-choice, .cd-nav-parent .cd-nav-caret { transition: none; }
 }
+
+/* Two questions on one screen */
+.cd-sw-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 3vw, 40px); margin-top: clamp(16px, 3vh, 28px); }
+.cd-sw-pairfield { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cd-sw-pairfield > label { color: var(--cd-muted); font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cd-sw-pairfield .cd-onb-input { margin-top: 6px; }
+.cd-sw-pairfield .cd-sw-date input, .cd-sw-pairfield .cd-dp-trigger { max-width: none; font-size: clamp(18px, 1.6vw, 24px); }
+.cd-sw-pairfield .cd-onb-input input { font-size: clamp(18px, 1.6vw, 24px); }
+.cd-sw-pair.is-triple { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); }
+.cd-sw-pair.is-triple .cd-sw-pairfield { overflow: hidden; }
+.cd-sw-pair.is-triple .cd-sw-pairfield > label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .05em; }
+.cd-sw-pair.is-triple .cd-onb-input { gap: 8px; min-width: 0; }
+.cd-sw-pair.is-triple .cd-onb-input input { flex: 1 1 0; width: 0; min-width: 0; font-size: clamp(17px, 1.4vw, 22px); }
+.cd-sw-pair.is-triple .cd-sw-unit { flex: 0 0 auto; max-width: none; padding-left: 8px; white-space: nowrap; font-size: clamp(13px, 1.1vw, 16px); }
+@media (max-width: 1100px) { .cd-sw-pair.is-triple { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .cd-sw-pair.is-triple, .cd-sw-pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* Supplier list: search and tabs stay inside the card on narrow screens (tabs scroll sideways). */
+.cd-sm-search { min-width: 0; max-width: 100%; }
+.cd-sm-tabs { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.cd-sm-tabs::-webkit-scrollbar { display: none; }
+.cd-sm-tabs > * { flex: none; white-space: nowrap; }
+
+/* Phones: the draft notice and the exit button take their own row above the question instead of floating over it. */
+@media (max-width: 640px) {
+  .cd-sw-toolbar { position: static; flex-wrap: wrap; justify-content: flex-end; align-self: stretch; width: 100%; margin: 0 0 10px; }
+  .cd-sw-stage { padding-top: 14px; }
+  .cd-sw-resumed { flex: 1 1 100%; margin-right: 0; border-radius: 12px; padding: 6px 8px 6px 12px; }
+  .cd-sw-toolbar .cd-sw-exit, .cd-sw-toolbar .cd-sw-confirm { margin-left: auto; }
+}
+
+/* Phones: nothing in the supplier form or its confirmation may be wider than the card. */
+.cd-onb-slide, .cd-sw-form, .cd-sw-done { min-width: 0; max-width: 100%; }
+.cd-sw-number input { min-width: 0; }
+.cd-sw-number .cd-sw-unit { flex: 0 1 auto; min-width: 0; max-width: 48%; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .cd-sw-summary { max-width: 100%; }
+  .cd-sw-summary header { flex-wrap: wrap; }
+  .cd-sw-summary header > div { min-width: 0; flex: 1 1 150px; }
+  .cd-sw-summary dl { grid-template-columns: minmax(0, 1fr) !important; }
+  .cd-sw-summary dt, .cd-sw-summary dd { min-width: 0; overflow-wrap: anywhere; }
+  .cd-sw-done .cd-onb-actions { flex-direction: column; align-items: stretch; width: 100%; }
+  .cd-sw-done .cd-onb-actions .cd-button { width: 100%; justify-content: center; }
+}
+
+/* Phones: a long review answer wraps instead of being cut off with "…". */
+@media (max-width: 640px) {
+  .cd-sw-review-card dl > div > dd:not(.cd-sw-row-edit) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}
+
+/* Every review answer is shown in full: it wraps onto a second line rather than ending in "…". */
+.cd-sw-review-card dl > div > dd:not(.cd-sw-row-edit) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

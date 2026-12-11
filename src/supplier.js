@@ -14,7 +14,7 @@ export const SECTIONS = [
   { id: 'contact', label: 'Contact', icon: 'userCircle', summary: 'How to reach them' },
   { id: 'contract', label: 'Contract', icon: 'file', summary: 'Period, currency and quantities' },
   { id: 'terms', label: 'Booking & lifting', icon: 'receipt', summary: 'Deposit, arrangement and penalties' },
-  { id: 'charges', label: 'Charges & pricing', icon: 'trend', summary: 'Tax, freight, godown, conversion, premium' },
+  { id: 'charges', label: 'Charges & pricing', icon: 'trend', summary: 'Tax, freight, godown, transaction, premium' },
 ]
 
 export const SUPPLIER_TYPES = [
@@ -77,29 +77,32 @@ export const QUESTIONS = [
   { key: 'contractStart', section: 'contract', label: 'Contract start date', type: 'date', question: 'When does the contract start?', help: 'The first day bookings can be made against this contract.' },
   { key: 'contractEnd', section: 'contract', label: 'Contract end date', type: 'date', question: 'When does the contract end?', help: 'Must be after the start date.' },
   { key: 'currency', section: 'contract', label: 'Currency', type: 'choice', options: CURRENCIES, question: 'Which currency is the contract in?', help: 'Used for the security deposit and discounts. Charges and pricing each have their own USD/MT or INR/MT unit.' },
-  { key: 'uom', section: 'contract', label: 'Unit of measurement', type: 'choice', options: UNITS, question: 'Which unit of measurement does the supplier use?', help: 'The supplier’s trading unit. Contract quantities are always in metric tonnes.' },
+  { key: 'uom', section: 'contract', label: 'Unit of measurement', type: 'choice', options: UNITS, question: 'Which unit of measurement does the supplier use?', help: 'The supplier’s trading unit. Contract quantities are always in MT.' },
   { key: 'lmeCalendar', section: 'contract', label: 'LME holiday calendar', type: 'choice', options: LME_CALENDARS, question: 'Which LME holiday calendar applies?', help: 'Pricing and quotation periods skip the holidays in this calendar.' },
-  { key: 'annualQty', section: 'contract', label: 'Annual contract quantity', type: 'number', unit: () => 'MT', decimals: 3, min: 0.001, max: 10_000_000, question: 'What is the annual contract quantity?', help: 'Total metric tonnes committed for the contract year.', placeholder: 'e.g. 2400' },
-  { key: 'annualDiscount', section: 'contract', label: 'Annual contract quantity discount', type: 'number', unit: perMt, decimals: 2, min: 0, max: 1_000_000, question: 'What discount applies on the annual contract quantity?', help: 'Discount per metric tonne. Enter 0 if there is no annual discount.', placeholder: '0.00' },
-  { key: 'monthlyDiscount', section: 'contract', label: 'Monthly contract quantity discount', type: 'number', unit: perMt, decimals: 2, min: 0, max: 1_000_000, question: 'What discount applies on the monthly contract quantity?', help: 'Discount per metric tonne. Enter 0 if there is no monthly discount.', placeholder: '0.00' },
+  { key: 'annualQty', section: 'contract', label: 'Annual contract quantity', type: 'number', unit: () => 'MT', decimals: 3, min: 0.001, max: 10_000_000, question: 'What is the annual contract quantity?', help: 'Total MT committed for the contract year.', placeholder: 'e.g. 2400' },
+  { key: 'annualDiscount', section: 'contract', label: 'Annual contract quantity discount', type: 'number', unit: perMt, decimals: 2, min: 0, max: 1_000_000, question: 'What discount applies on the annual contract quantity?', help: 'Discount per MT. Enter 0 if there is no annual discount.', placeholder: '0.00' },
+  { key: 'monthlyDiscount', section: 'contract', label: 'Monthly contract quantity discount', type: 'number', unit: perMt, decimals: 2, min: 0, max: 1_000_000, question: 'What discount applies on the monthly contract quantity?', help: 'Discount per MT. Enter 0 if there is no monthly discount.', placeholder: '0.00' },
   { key: 'multiplicationFactor', section: 'contract', label: 'Multiplication factor', type: 'schedule', decimals: 4, min: 0.0001, max: 1_000_000, question: 'What multiplication factor applies, and from which dates?', help: 'Add a row for each date the factor changes. Each value applies from its date until the next one.' },
 
-  { key: 'securityDeposit', section: 'terms', label: 'Security deposit per booking', type: 'number', unit: (draft) => `${money(draft)} / booking`, decimals: 2, min: 0, max: 1_000_000_000, question: 'What security deposit is paid for each booking?', help: 'The SD amount collected every time a booking is made.', placeholder: '0.00' },
-  { key: 'financialArrangement', section: 'terms', label: 'Financial arrangement on lifting', type: 'formula', question: 'How is the financial arrangement calculated?', help: 'The FA is worked out when quantity is lifted, from the provisional price and the quantity lifted. Try it with sample figures below.' },
+  { key: 'securityDeposit', section: 'terms', label: 'Security deposit per booking', type: 'number', unit: () => 'INR / booking', decimals: 2, min: 0, max: 1_000_000_000, question: 'What security deposit is paid for each booking?', help: 'The SD amount collected every time a booking is made.', placeholder: '0.00' },
+  { key: 'financialArrangement', section: 'terms', label: 'FA charges per lifting', type: 'number', unit: () => 'INR / lifting', decimals: 2, min: 0, max: 1_000_000_000, question: 'How much are the FA charges?', help: 'The FA charge in INR for each lifting, e.g. 40000.', placeholder: 'e.g. 40000' },
   { key: 'carryForwardPenalty', section: 'terms', label: 'Carry forward penalty', type: 'number', prefix: '$', unit: () => 'per MT', decimals: 2, min: 0, max: 100_000_000, question: 'What is the penalty for carrying quantity forward?', help: 'The CF penalty in US dollars per MT when quantity not lifted in its period is carried forward, e.g. $25 per MT.', placeholder: '25.00' },
   { key: 'backwardation', section: 'terms', label: 'Backwardation charge', type: 'rolling', optional: true, unit: perMt, decimals: 2, max: 1_000_000, question: 'Is there a backwardation charge?', help: 'Optional. Leave blank if none. It always applies from today to 3 months ahead, and the dates move forward every day.' },
   { key: 'interest', section: 'terms', label: 'Interest rate', type: 'number', unit: () => '% p.a.', decimals: 2, min: 0, max: 100, question: 'What interest rate applies?', help: 'Annual interest rate. Enter 0 if no interest is charged.', placeholder: 'e.g. 9.5' },
 
   { key: 'taxPercent', section: 'charges', label: 'Tax', type: 'number', unit: () => '%', decimals: 2, min: 0, max: 100, question: 'What tax percentage applies?', help: 'For example 18 for 18% GST.', placeholder: 'e.g. 18' },
-  { key: 'freight', section: 'charges', label: 'Freight charges', type: 'amount', decimals: 2, min: 0, max: 10_000_000, question: 'What are the freight charges?', help: 'Charged per metric tonne. Choose USD/MT or INR/MT.', placeholder: '0.00' },
-  { key: 'godown', section: 'charges', label: 'Godown charges', type: 'amount', decimals: 2, min: 0, max: 10_000_000, question: 'What are the godown (warehouse) charges?', help: 'Charged per metric tonne. Choose USD/MT or INR/MT.', placeholder: '0.00' },
-  { key: 'conversionCost', section: 'charges', label: 'Conversion cost', type: 'schedule', decimals: 2, min: 0, max: 10_000_000, question: 'What is the conversion cost, and from which dates?', help: 'Add a row for each date the cost changes. Each value applies from its date until the next one.' },
+  { key: 'freight', section: 'charges', label: 'Freight charges', type: 'amount', decimals: 2, min: 0, max: 10_000_000, question: 'What are the freight charges?', help: 'Charged per MT, in USD.', placeholder: '0.00' },
+  { key: 'godown', section: 'charges', label: 'Godown charges', type: 'amount', decimals: 2, min: 0, max: 10_000_000, question: 'What are the godown (warehouse) charges?', help: 'Charged per MT, in USD.', placeholder: '0.00' },
+  { key: 'transactionCost', section: 'charges', label: 'Transaction cost', type: 'number', unit: () => 'USD/MT', decimals: 2, min: 0, max: 10_000_000, question: 'What is the transaction cost?', help: 'Charged per MT, in USD.', placeholder: '0.00' },
   { key: 'premium', section: 'charges', label: 'Premium', type: 'schedule', decimals: 2, min: -10_000_000, max: 10_000_000, allowNegative: true, question: 'What premium does the supplier charge, and from which dates?', help: 'Premium over the LME price. Use a negative value for a discount. Each value applies from its date until the next one.' },
 ]
 
 export const QUESTION_BY_KEY = Object.fromEntries(QUESTIONS.map((question) => [question.key, question]))
 
 export const emptyAddress = (country = 'India') => ({ line1: '', line2: '', city: '', state: '', postalCode: '', country })
+/** The multiplication factor is a plain number: no currency, no unit. */
+export const isUnitless = (question) => question?.key === 'multiplicationFactor'
+const unitSuffix = (question, unit) => (isUnitless(question) ? '' : ` ${unit}`)
 const emptySchedule = (from = '') => ({ unit: 'USD/MT', rows: [{ from, value: '' }] })
 
 export function emptyDraft() {
@@ -107,9 +110,9 @@ export function emptyDraft() {
     code: '', name: '', type: '', status: 'active',
     contactPerson: '', contactNumber: '', email: '', address: emptyAddress(),
     contractStart: '', contractEnd: '', currency: 'USD', uom: 'MT', lmeCalendar: 'lme',
-    annualQty: '', annualDiscount: '', monthlyDiscount: '', multiplicationFactor: { unit: 'USD/MT', rows: [{ from: '', value: '1' }] },
-    securityDeposit: '', financialArrangement: FA_FORMULA, carryForwardPenalty: '', backwardation: '', interest: '',
-    taxPercent: '', freight: { value: '', unit: 'USD/MT' }, godown: { value: '', unit: 'USD/MT' }, conversionCost: emptySchedule(), premium: emptySchedule(),
+    annualQty: '', annualDiscount: '', monthlyDiscount: '', multiplicationFactor: { unit: '', rows: [{ from: '', value: '1' }] },
+    securityDeposit: '', financialArrangement: '', carryForwardPenalty: '', backwardation: '', interest: '',
+    taxPercent: '', freight: { value: '', unit: 'USD/MT' }, godown: { value: '', unit: 'USD/MT' }, transactionCost: '', premium: emptySchedule(),
   }
 }
 
@@ -219,7 +222,7 @@ function addressError(address, draft) {
 }
 
 function scheduleError(question, schedule, draft) {
-  if (!schedule || !PRICE_UNITS.includes(schedule.unit)) return 'Choose USD/MT or INR/MT.'
+  if (!schedule || (!isUnitless(question) && !PRICE_UNITS.includes(schedule.unit))) return 'Choose USD/MT or INR/MT.'
   const rows = schedule.rows || []
   if (!rows.length) return 'Add at least one date and value.'
   const seen = new Set()
@@ -285,7 +288,7 @@ export function validateQuestion(question, draft, context = {}) {
       if (question.optional && isBlank(value)) return ''
       return numberError(value, { min: question.min, max: question.max, decimals: question.decimals, allowNegative: question.allowNegative, unitLabel: question.unit?.(draft) })
     case 'amount':
-      if (!value || !PRICE_UNITS.includes(value.unit)) return 'Choose USD/MT or INR/MT.'
+      if (!value) return 'Enter the amount in USD/MT.'
       return numberError(value.value, { min: question.min, max: question.max, decimals: question.decimals })
     case 'schedule':
       return scheduleError(question, value, draft)
@@ -334,14 +337,14 @@ export function normalizeSupplier(draft) {
     monthlyDiscount: num(draft.monthlyDiscount),
     multiplicationFactor: schedule(draft.multiplicationFactor),
     securityDeposit: num(draft.securityDeposit),
-    financialArrangement: FA_FORMULA,
+    financialArrangement: num(draft.financialArrangement),
     carryForwardPenalty: num(draft.carryForwardPenalty),
     backwardation: isBlank(draft.backwardation) ? null : num(draft.backwardation),
     interest: num(draft.interest),
     taxPercent: num(draft.taxPercent),
-    freight: { value: num(draft.freight.value), unit: draft.freight.unit },
-    godown: { value: num(draft.godown.value), unit: draft.godown.unit },
-    conversionCost: schedule(draft.conversionCost),
+    freight: { value: num(draft.freight.value), unit: 'USD/MT' },
+    godown: { value: num(draft.godown.value), unit: 'USD/MT' },
+    transactionCost: num(draft.transactionCost),
     premium: schedule(draft.premium),
   }
 }
@@ -352,7 +355,7 @@ export function toDraft(record) {
   if (!record) return base
   const str = (value) => (value === null || value === undefined || Number.isNaN(value) ? '' : String(value))
   const schedule = (value, fallback) => value && Array.isArray(value.rows) ? { unit: PRICE_UNITS.includes(value.unit) ? value.unit : 'USD/MT', rows: value.rows.length ? value.rows.map((row) => ({ from: row.from || '', value: str(row.value) })) : fallback.rows } : fallback
-  const amount = (value) => ({ value: str(value?.value), unit: PRICE_UNITS.includes(value?.unit) ? value.unit : 'USD/MT' })
+  const amount = (value) => ({ value: str(value?.value), unit: 'USD/MT' })
   return {
     ...base,
     ...Object.fromEntries(['code', 'name', 'type', 'status', 'contactPerson', 'email', 'contractStart', 'contractEnd', 'currency', 'uom', 'lmeCalendar'].map((key) => [key, record[key] ?? base[key]])),
@@ -363,14 +366,15 @@ export function toDraft(record) {
     monthlyDiscount: str(record.monthlyDiscount),
     multiplicationFactor: schedule(record.multiplicationFactor, base.multiplicationFactor),
     securityDeposit: str(record.securityDeposit),
-    financialArrangement: FA_FORMULA,
+    financialArrangement: Number.isFinite(Number(record.financialArrangement)) ? str(record.financialArrangement) : '',
     carryForwardPenalty: str(record.carryForwardPenalty),
     backwardation: str(record.backwardation),
     interest: str(record.interest),
     taxPercent: str(record.taxPercent),
     freight: amount(record.freight),
     godown: amount(record.godown),
-    conversionCost: schedule(record.conversionCost, base.conversionCost),
+    // Older records kept a dated conversion cost; a USD one carries over as the transaction cost.
+    transactionCost: record.transactionCost !== undefined && record.transactionCost !== null ? str(record.transactionCost) : record.conversionCost?.unit === 'USD/MT' ? str(scheduleEntryOn(record.conversionCost)?.value) : '',
     premium: schedule(record.premium, base.premium),
   }
 }
@@ -401,7 +405,7 @@ export function formatScheduleCurrent(question, schedule) {
   const entry = scheduleEntryOn(schedule)
   if (!entry) return ''
   const amount = formatAmount(entry.value, question.decimals)
-  return amount ? `${amount} ${schedule.unit}` : ''
+  return amount ? `${amount}${unitSuffix(question, schedule.unit)}` : ''
 }
 
 /**
@@ -426,14 +430,14 @@ export function displayAnswer(question, source, { full = false } = {}) {
     }
     case 'amount': {
       const amount = formatAmount(value?.value, question.decimals)
-      return amount ? `${amount} ${value.unit}` : ''
+      return amount ? `${amount} USD/MT` : ''
     }
     case 'schedule': {
       const rows = sortRows((value?.rows || []).filter((row) => isDate(row.from) && !isBlank(row.value)))
       if (!rows.length) return ''
-      if (full) return rows.map((row) => `From ${formatDate(row.from)}: ${formatAmount(row.value, question.decimals)} ${value.unit}`).join('\n')
+      if (full) return rows.map((row) => `From ${formatDate(row.from)}: ${formatAmount(row.value, question.decimals)}${unitSuffix(question, value.unit)}`).join('\n')
       const entry = scheduleEntryOn({ rows })
-      const head = `${formatAmount(entry.value, question.decimals)} ${value.unit}${entry.upcoming ? ` from ${formatDate(entry.from)}` : ''}`
+      const head = `${formatAmount(entry.value, question.decimals)}${unitSuffix(question, value.unit)}${entry.upcoming ? ` from ${formatDate(entry.from)}` : ''}`
       return rows.length > 1 ? `${head} · ${rows.length} dates` : head
     }
     case 'rolling': {
@@ -492,20 +496,19 @@ function migrateRecord(record) {
   ;['annualDiscount', 'monthlyDiscount', 'carryForwardPenalty'].forEach((key) => { next[key] = amount(record[key]) })
   if (record.interest && typeof record.interest === 'object') next.interest = record.interest.applicable === false ? 0 : amount(record.interest)
   if (record.backwardation && typeof record.backwardation === 'object') next.backwardation = record.backwardation.applicable === false ? null : Number(record.backwardation.value) || 0
-  next.financialArrangement = FA_FORMULA
+  next.financialArrangement = Number.isFinite(Number(record.financialArrangement)) && record.financialArrangement !== '' && record.financialArrangement !== null ? Number(record.financialArrangement) : 40000
   ;['freight', 'godown'].forEach((key) => { if (typeof record[key] === 'number') next[key] = { value: record[key], unit: 'USD/MT' } })
   const premiumUnit = record.currency === 'INR' ? 'INR/MT' : 'USD/MT'
   if (typeof record.premium === 'number') next.premium = { unit: premiumUnit, rows: [{ from: record.contractStart, value: record.premium }] }
   if (typeof record.multiplicationFactor === 'number') next.multiplicationFactor = { unit: 'USD/MT', rows: [{ from: record.contractStart, value: record.multiplicationFactor }] }
-  if (!record.conversionCost) next.conversionCost = { unit: premiumUnit, rows: [] }
   return next
 }
 
 const SEED_AUTHOR = 'System (sample data)'
 const SEED_SUPPLIERS = [
-  { id: 'sup-1', code: 'SUP-0001', name: 'Konkan Metals Pvt Ltd', type: 'domestic', status: 'active', contactPerson: 'Rahul Deshmukh', contactNumber: '+919822012345', email: 'rahul.d@konkanmetals.example', address: { line1: 'Plot 14, MIDC Industrial Area', line2: 'Taloja', city: 'Navi Mumbai', state: 'Maharashtra', postalCode: '410208', country: 'India' }, contractStart: '2026-04-01', contractEnd: '2027-03-31', currency: 'USD', uom: 'MT', lmeCalendar: 'lme-india', annualQty: 2400, annualDiscount: 15, monthlyDiscount: 4, multiplicationFactor: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 1 }] }, securityDeposit: 25000, financialArrangement: FA_FORMULA, carryForwardPenalty: 1200, backwardation: 18, interest: 9.5, taxPercent: 18, freight: { value: 42, unit: 'USD/MT' }, godown: { value: 6.5, unit: 'USD/MT' }, conversionCost: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 145 }, { from: '2026-10-01', value: 152 }] }, premium: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 95 }, { from: '2026-10-01', value: 98.5 }] } },
-  { id: 'sup-2', code: 'SUP-0002', name: 'Andes Cathode Exports S.A.', type: 'international', status: 'active', contactPerson: 'Lucía Fernández', contactNumber: '+56223456789', email: 'l.fernandez@andescathode.example', address: { line1: 'Av. Apoquindo 4501', line2: 'Las Condes', city: 'Santiago', state: 'Región Metropolitana', postalCode: '7550000', country: 'Chile' }, contractStart: '2026-01-01', contractEnd: '2026-12-31', currency: 'USD', uom: 'MT', lmeCalendar: 'lme', annualQty: 6000, annualDiscount: 20, monthlyDiscount: 0, multiplicationFactor: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 1 }] }, securityDeposit: 50000, financialArrangement: FA_FORMULA, carryForwardPenalty: 5000, backwardation: null, interest: 7.25, taxPercent: 18, freight: { value: 68, unit: 'USD/MT' }, godown: { value: 5, unit: 'USD/MT' }, conversionCost: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 0 }] }, premium: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 110 }] } },
-  { id: 'sup-3', code: 'SUP-0003', name: 'Eastern Copper Traders', type: 'domestic', status: 'on-hold', contactPerson: 'Priya Raman', contactNumber: '+914422345678', email: 'priya@easterncopper.example', address: { line1: 'No. 7, Second Line Beach Road', line2: 'Parrys', city: 'Chennai', state: 'Tamil Nadu', postalCode: '600001', country: 'India' }, contractStart: '2026-07-01', contractEnd: '2027-06-30', currency: 'INR', uom: 'KG', lmeCalendar: 'lme-india', annualQty: 900, annualDiscount: 0, monthlyDiscount: 600, multiplicationFactor: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 1.02 }] }, securityDeposit: 500000, financialArrangement: FA_FORMULA, carryForwardPenalty: 800, backwardation: 1200, interest: 0, taxPercent: 18, freight: { value: 2900, unit: 'INR/MT' }, godown: { value: 550, unit: 'INR/MT' }, conversionCost: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 11500 }] }, premium: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 12500 }] } },
+  { id: 'sup-1', code: 'SUP-0001', name: 'Konkan Metals Pvt Ltd', type: 'domestic', status: 'active', contactPerson: 'Rahul Deshmukh', contactNumber: '+919822012345', email: 'rahul.d@konkanmetals.example', address: { line1: 'Plot 14, MIDC Industrial Area', line2: 'Taloja', city: 'Navi Mumbai', state: 'Maharashtra', postalCode: '410208', country: 'India' }, contractStart: '2026-04-01', contractEnd: '2027-03-31', currency: 'USD', uom: 'MT', lmeCalendar: 'lme-india', annualQty: 2400, annualDiscount: 15, monthlyDiscount: 4, multiplicationFactor: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 1 }] }, securityDeposit: 25000, financialArrangement: 40000, carryForwardPenalty: 1200, backwardation: 18, interest: 9.5, taxPercent: 18, freight: { value: 42, unit: 'USD/MT' }, godown: { value: 6.5, unit: 'USD/MT' }, conversionCost: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 145 }, { from: '2026-10-01', value: 152 }] }, premium: { unit: 'USD/MT', rows: [{ from: '2026-04-01', value: 95 }, { from: '2026-10-01', value: 98.5 }] } },
+  { id: 'sup-2', code: 'SUP-0002', name: 'Andes Cathode Exports S.A.', type: 'international', status: 'active', contactPerson: 'Lucía Fernández', contactNumber: '+56223456789', email: 'l.fernandez@andescathode.example', address: { line1: 'Av. Apoquindo 4501', line2: 'Las Condes', city: 'Santiago', state: 'Región Metropolitana', postalCode: '7550000', country: 'Chile' }, contractStart: '2026-01-01', contractEnd: '2026-12-31', currency: 'USD', uom: 'MT', lmeCalendar: 'lme', annualQty: 6000, annualDiscount: 20, monthlyDiscount: 0, multiplicationFactor: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 1 }] }, securityDeposit: 50000, financialArrangement: 40000, carryForwardPenalty: 5000, backwardation: null, interest: 7.25, taxPercent: 18, freight: { value: 68, unit: 'USD/MT' }, godown: { value: 5, unit: 'USD/MT' }, conversionCost: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 0 }] }, premium: { unit: 'USD/MT', rows: [{ from: '2026-01-01', value: 110 }] } },
+  { id: 'sup-3', code: 'SUP-0003', name: 'Eastern Copper Traders', type: 'domestic', status: 'on-hold', contactPerson: 'Priya Raman', contactNumber: '+914422345678', email: 'priya@easterncopper.example', address: { line1: 'No. 7, Second Line Beach Road', line2: 'Parrys', city: 'Chennai', state: 'Tamil Nadu', postalCode: '600001', country: 'India' }, contractStart: '2026-07-01', contractEnd: '2027-06-30', currency: 'INR', uom: 'KG', lmeCalendar: 'lme-india', annualQty: 900, annualDiscount: 0, monthlyDiscount: 600, multiplicationFactor: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 1.02 }] }, securityDeposit: 500000, financialArrangement: 40000, carryForwardPenalty: 800, backwardation: 1200, interest: 0, taxPercent: 18, freight: { value: 2900, unit: 'INR/MT' }, godown: { value: 550, unit: 'INR/MT' }, conversionCost: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 11500 }] }, premium: { unit: 'INR/MT', rows: [{ from: '2026-07-01', value: 12500 }] } },
 ].map((supplier) => ({ ...supplier, createdAt: '2026-11-01T09:00:00.000Z', createdBy: SEED_AUTHOR, updatedAt: '2026-11-01T09:00:00.000Z', updatedBy: SEED_AUTHOR }))
 
 export function loadSuppliers() {

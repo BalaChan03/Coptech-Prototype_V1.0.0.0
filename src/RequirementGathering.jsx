@@ -1,8 +1,12 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { Overlay, useModal } from './modal.jsx'
 import { useToast } from './toast.jsx'
 import { STATUS, splitFinal, strategyShares, bookedTotals, calcRow, decimalOnly, fmt, formatStamp, loadMasterLists, makeId, monthLabel, num, round, setProcurement, unitKey, unitLabel, useProcurement } from './procurement.js'
+import { JourneyHero } from './Journey.jsx'
+import MonthFilter from './MonthFilter.jsx'
+import RequirementFlow from './RequirementFlow.jsx'
+import { notify } from './notifications.js'
 import './dashboard/procurement.css'
 
 function StatusBadge({ status }) {
@@ -22,48 +26,6 @@ function AutoCell({ value, auto, onChange, editable, label, tone = '', blankZero
   return <td className={`is-num is-input is-auto ${tone}`}>
     <input type="text" inputMode="decimal" autoComplete="off" className={manual ? 'is-manual' : ''} value={value ?? ''} placeholder={fmt(auto)} onChange={(event) => onChange(decimalOnly(event.target.value, true))} aria-label={`${label} (auto ${fmt(auto)})`} title={manual ? 'Entered manually. Clear to calculate again.' : 'Calculated. Type to override.'} />
   </td>
-}
-
-function NewRequirementDialog({ existing, onCreate, onClose }) {
-  const ref = useRef(null)
-  const next = new Date()
-  next.setDate(1)
-  next.setMonth(next.getMonth() + 1)
-  const [month, setMonth] = useState(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`)
-  const [error, setError] = useState('')
-  useModal(ref, onClose)
-  function submit(event) {
-    event.preventDefault()
-    if (!month) { setError('Choose the month.'); return }
-    if (existing.includes(month)) { setError(`A requirement for ${monthLabel(month)} already exists.`); return }
-    onCreate(month)
-  }
-  return <Overlay>
-    <div className="cd-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className="cd-card cd-dialog cd-dv-dialog" role="dialog" aria-modal="true" aria-labelledby="rq-new-title" ref={ref} tabIndex={-1}>
-        <form onSubmit={submit} noValidate>
-          <div className="cd-dialog-head">
-            <span className="cd-tile"><Icon name="plus" size={22} /></span>
-            <div className="cd-section-titles">
-              <p className="cd-eyebrow">Requirement gathering</p>
-              <h2 id="rq-new-title">New monthly requirement</h2>
-              <p className="cd-subtitle">Start a draft for the month. It goes to the approver once you submit it.</p>
-            </div>
-            <button className="cd-icon-button" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
-          </div>
-          <div className="cd-dv-field">
-            <label htmlFor="rq-month">Month</label>
-            <input id="rq-month" type="month" value={month} onChange={(event) => { setMonth(event.target.value); setError('') }} aria-invalid={Boolean(error)} />
-            {error && <p className="cd-dv-error" role="alert"><Icon name="warning" size={14} />{error}</p>}
-          </div>
-          <div className="cd-dialog-actions">
-            <button className="cd-button" type="button" onClick={onClose}>Cancel</button>
-            <button className="cd-button is-primary" type="submit">Create draft</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  </Overlay>
 }
 
 function ConfirmDialog({ tone, title, message, action, onConfirm, onClose }) {
@@ -126,16 +88,20 @@ function RejectDialog({ onReject, onClose }) {
   </Overlay>
 }
 
-function Sheet({ req, bookings, user, permissions }) {
+function Sheet({ req, bookings, user, permissions, onStartFlow }) {
   const toast = useToast()
   const [rows, setRows] = useState(req.rows)
   const [addDivision, setAddDivision] = useState('')
   const [addSize, setAddSize] = useState('')
   const [rejecting, setRejecting] = useState(false)
   const masters = loadMasterLists()
+  const focusRow = useRef('')
+  const sheetRef = useRef(null)
 
   const dirty = JSON.stringify(rows) !== JSON.stringify(req.rows)
-  const editable = (req.status === 'draft' || req.status === 'rejected') && permissions.edit
+  const canEdit = (req.status === 'draft' || req.status === 'rejected') && permissions.edit
+  const [gridMode, setGridMode] = useState(false)
+  const editable = canEdit && gridMode // direct editing in the grid; the guided questions are the main way to fill a requirement
   const canApprove = req.status === 'pending' && user.role === 'approver'
   const totals = useMemo(() => bookedTotals(bookings, req.month), [bookings, req.month])
   const shares = useMemo(() => strategyShares(), [])
@@ -168,10 +134,19 @@ function Sheet({ req, bookings, user, permissions }) {
   function addUnit() {
     if (!addDivision) { toast.show({ tone: 'warn', title: 'Choose a division', message: 'Pick the division to add a row for.' }); return }
     if (rows.some((row) => unitKey(row.division, row.size) === unitKey(addDivision, addSize))) { toast.show({ tone: 'warn', title: 'Already added', message: `${unitLabel(addDivision, addSize)} is already in this requirement.` }); return }
-    setRows((current) => [...current, { id: makeId(), division: addDivision, size: addSize, required: '', lifted: '', rev1: '', rev2: '', masp: '', fort1: '', fort2: '', spot: '' }])
+    const id = makeId()
+    focusRow.current = id
+    setRows((current) => [...current, { id, division: addDivision, size: addSize, required: '', lifted: '', rev1: '', rev2: '', masp: '', fort1: '', fort2: '', spot: '' }])
     setAddDivision(''); setAddSize('')
   }
 
+  // After adding a unit, bring it into view and put the cursor in its required quantity.
+  useEffect(() => {
+    if (!focusRow.current) return
+    const input = sheetRef.current?.querySelector(`tr[data-unit="${focusRow.current}"] input`)
+    focusRow.current = ''
+    if (input) { input.scrollIntoView({ block: 'center', behavior: 'smooth' }); input.focus({ preventScroll: true }) }
+  }, [rows.length])
   const canSplit = calc.some((item) => item.final > 0)
   function splitAll() {
     setRows((current) => current.map((row, index) => {
@@ -201,6 +176,7 @@ function Sheet({ req, bookings, user, permissions }) {
     if (!rows.length) { toast.show({ tone: 'warn', title: 'Nothing to submit', message: 'Add at least one unit.' }); return }
     if (rows.some((row) => num(row.required) <= 0)) { toast.show({ tone: 'warn', title: 'Required quantity missing', message: 'Enter the required quantity for every unit.' }); return }
     persist({ rows, status: 'pending', history: entry('Submitted for approval') })
+    notify({ to: 'approver', from: user.role, title: 'Requirement waiting for approval', message: `${user.name} submitted the ${monthLabel(req.month)} requirement (${fmt(grand.final)} MT to price).`, view: 'requirement-gathering', tone: 'warn' })
     toast.show({ tone: 'success', title: 'Submitted for approval', message: `${monthLabel(req.month)} requirement is with the approver.` })
   }
 
@@ -208,27 +184,41 @@ function Sheet({ req, bookings, user, permissions }) {
     // Booking works from the Final qty to be priced as it stood at approval.
     const stamped = rows.map((row, index) => ({ ...row, approvedFinal: String(calc[index].final) }))
     persist({ rows: stamped }, { status: 'approved', decidedBy: user.name, decidedAt: new Date().toISOString(), history: entry('Approved') })
+    notify({ to: 'admin', from: user.role, title: 'Requirement approved', message: `${user.name} approved the ${monthLabel(req.month)} requirement. The quantities are ready in Booking.`, view: 'booking', tone: 'good' })
     toast.show({ tone: 'success', title: 'Requirement approved', message: 'The approved quantities are now available in Booking.' })
   }
 
   function reject(note) {
     persist({}, { status: 'rejected', history: entry('Sent back for changes', note), note })
     setRejecting(false)
+    notify({ to: 'admin', from: user.role, title: 'Requirement sent back', message: `${user.name} sent the ${monthLabel(req.month)} requirement back: ${note}`, view: 'requirement-gathering', tone: 'bad' })
     toast.show({ tone: 'danger', title: 'Sent back', message: 'The requirement returned to draft with your note.' })
   }
 
   return <>
+    {canEdit && !gridMode && <section className="cd-card cd-jy-cta" aria-label="Fill in this requirement">
+      <span className="cd-tile"><Icon name="spark" size={22} /></span>
+      <div><h2>{req.status === 'rejected' ? 'Update and send it again' : rows.length ? 'Pick up where you left off' : 'Let’s fill in this requirement'}</h2><p>Answer one question at a time: units, MT per unit and how to split them. You will review everything before it goes to the approver.</p></div>
+      <div className="cd-jy-cta-actions">
+        <button type="button" className="cd-button is-primary is-large" onClick={() => onStartFlow(req.id)}>{rows.length ? 'Continue' : 'Start'} guided questions<Icon name="arrow" size={18} /></button>
+        <button type="button" className="cd-button" onClick={() => setGridMode(true)}><Icon name="pencil" size={16} />Edit in grid</button>
+      </div>
+    </section>}
+    {canEditLater && <div className="cd-pr-topbar">
+      <span>{last ? `${last.action} by ${last.by} · ${formatStamp(last.at)}` : 'Approved'}</span>
+      <button type="button" className="cd-button" onClick={() => setConfirm('reopen')}><Icon name="pencil" size={16} />Edit requirement</button>
+    </div>}
     <div className="cd-pr-stats">
-      <div><span>Required</span><b>{fmt(grand.required)}<small>T</small></b></div>
-      <div><span>Consolidated</span><b>{fmt(grand.consolidated)}<small>T</small></b></div>
-      <div><span>Final qty to be priced</span><b>{fmt(grand.final)}<small>T</small></b></div>
-      <div><span>Priced so far</span><b>{fmt(grand.overall)}<small>T</small></b></div>
-      <div className={grand.diff === 0 ? 'is-good' : grand.diff > 0 ? 'is-warn' : 'is-bad'}><span>Difference</span><b>{grand.diff > 0 ? '+' : ''}{fmt(grand.diff)}<small>T</small></b></div>
+      <div><span>Required</span><b>{fmt(grand.required)}<small>MT</small></b></div>
+      <div><span>Consolidated</span><b>{fmt(grand.consolidated)}<small>MT</small></b></div>
+      <div><span>Final qty to be priced</span><b>{fmt(grand.final)}<small>MT</small></b></div>
+      <div><span>Priced so far</span><b>{fmt(grand.overall)}<small>MT</small></b></div>
+      <div className={grand.diff === 0 ? 'is-good' : grand.diff > 0 ? 'is-warn' : 'is-bad'}><span>Difference</span><b>{grand.diff > 0 ? '+' : ''}{fmt(grand.diff)}<small>MT</small></b></div>
     </div>
 
     {req.status === 'rejected' && req.note && <p className="cd-pr-note is-bad" role="status"><Icon name="warning" size={16} /><span><b>Sent back:</b> {req.note}</span></p>}
 
-    <section className="cd-card cd-pr-sheetcard" aria-label="Requirement sheet">
+    <section className="cd-card cd-pr-sheetcard" aria-label="Requirement sheet" ref={sheetRef}>
       <p className="cd-pr-hint"><Icon name="spark" size={15} />{editable ? 'Fill in the columns up to Final qty, then press Split by booking strategy. Booking strategy' : 'Booking strategy'}: MASP <b>{Math.round(shares.masp * 1000) / 10}%</b> · 1st Fortnight <b>{Math.round(shares.fort1 * 1000) / 10}%</b> · 2nd Fortnight <b>{Math.round(shares.fort2 * 1000) / 10}%</b> · Spot &amp; LME CSP <b>{Math.round(shares.spot * 1000) / 10}%</b>{editable ? '. You can still edit each box after splitting.' : '.'}</p>
       {editable && <div className="cd-pr-addrow">
         <span>Add unit</span>
@@ -241,7 +231,7 @@ function Sheet({ req, bookings, user, permissions }) {
           <thead>
             <tr className="cd-pr-groups">
               <th colSpan={2} />
-              <th colSpan={5} className="g-req">Requirement (tons)</th>
+              <th colSpan={5} className="g-req">Requirement (MT)</th>
               <th colSpan={4} className="g-book">Booked position</th>
               <th colSpan={5} className="g-price">Pricing split</th>
               <th className="g-diff">Result</th>
@@ -262,7 +252,7 @@ function Sheet({ req, bookings, user, permissions }) {
             {rows.map((row, index) => {
               const item = calc[index]
               const label = unitLabel(row.division, row.size)
-              return <tr key={row.id}>
+              return <tr key={row.id} data-unit={row.id}>
                 <td className="is-sticky-1 is-index">{index + 1}</td>
                 <th scope="row" className="is-sticky-2 is-left">{label}</th>
                 <Cell value={row.required} editable={editable} onChange={(value) => patch(row.id, { required: value })} label={`${label} required quantity`} />
@@ -287,7 +277,7 @@ function Sheet({ req, bookings, user, permissions }) {
           {rows.length > 0 && <tfoot>
             <tr>
               <td className="is-sticky-1" />
-              <th className="is-sticky-2 is-left">Total qty in tons</th>
+              <th className="is-sticky-2 is-left">Total qty in MT</th>
               <td className="is-num">{fmt(grand.required)}</td><td className="is-num">{fmt(grand.lifted)}</td><td className="is-num">{fmt(grand.rev1)}</td><td className="is-num">{fmt(grand.rev2)}</td><td className="is-num">{fmt(grand.consolidated)}</td>
               <td className="is-num">{fmt(grand.pndl)}</td><td className="is-num">{fmt(grand.toBook)}</td><td className="is-num">{fmt(grand.dnpl)}</td><td className="is-num">{fmt(grand.final)}</td>
               <td className="is-num">{fmt(grand.masp)}</td><td className="is-num">{fmt(grand.fort1)}</td><td className="is-num">{fmt(grand.fort2)}</td><td className="is-num">{fmt(grand.spot)}</td><td className="is-num">{fmt(grand.overall)}</td>
@@ -305,11 +295,12 @@ function Sheet({ req, bookings, user, permissions }) {
       </div>
     </section>
 
-    <div className="cd-st-savebar cd-pr-actions">
+    {!(canEditLater && !editable && !canApprove && !canDelete) && <div className="cd-st-savebar cd-pr-actions">
       <span className={dirty ? 'is-dirty' : ''}>
         {dirty ? 'You have unsaved changes' : last ? `${last.action} by ${last.by} · ${formatStamp(last.at)}` : req.status === 'approved' ? 'Approved' : 'No changes yet'}
       </span>
       {editable && <>
+        <button type="button" className="cd-button" onClick={() => { saveDraft(); onStartFlow(req.id) }}><Icon name="spark" size={16} />Guided questions</button>
         <button type="button" className="cd-button" onClick={splitAll} disabled={!canSplit} title="Spread each unit's final qty across MASP, fortnights and Spot & LME CSP by the Booking strategy percentages"><Icon name="spark" size={16} />Split by booking strategy</button>
         <button type="button" className="cd-button" onClick={saveDraft} disabled={!dirty && req.status === 'draft'}>Save draft</button>
         <button type="button" className="cd-button is-primary" onClick={submit}>Submit for approval<Icon name="arrow" size={16} /></button>
@@ -320,8 +311,7 @@ function Sheet({ req, bookings, user, permissions }) {
       </>}
       {req.status === 'pending' && !canApprove && <em>Waiting for the approver</em>}
       {canDelete && <button type="button" className="cd-button is-danger" onClick={() => setConfirm('delete')}><Icon name="trash" size={16} />Delete</button>}
-      {canEditLater && <button type="button" className="cd-button" onClick={() => setConfirm('reopen')}><Icon name="pencil" size={16} />Edit requirement</button>}
-    </div>
+    </div>}
     {rejecting && <RejectDialog onReject={reject} onClose={() => setRejecting(false)} />}
     {confirm && <ConfirmDialog
       tone={confirm === 'delete' ? 'danger' : 'warn'}
@@ -333,54 +323,45 @@ function Sheet({ req, bookings, user, permissions }) {
 }
 
 /** Monthly requirement sheet: drafted, submitted, then approved by the approver. */
-export default function RequirementGathering({ user, permissions }) {
+export default function RequirementGathering({ user, permissions, onNavigate }) {
   const toast = useToast()
   const [data] = useProcurement()
   const months = data.requirements.map((req) => req.month).sort().reverse()
   const [picked, setMonth] = useState(months[0] || '')
-  const [creating, setCreating] = useState(false)
-  const month = months.includes(picked) ? picked : months[0] || ''
+  const [flow, setFlow] = useState(null) // { id, n } while the guided questions are open
+  const month = /^[0-9]{4}-[0-9]{2}$/.test(picked) ? picked : months[0] || ''
   const req = data.requirements.find((item) => item.month === month)
 
-  function create(newMonth) {
-    setProcurement((state) => ({ ...state, requirements: [...state.requirements, { id: makeId(), month: newMonth, status: 'draft', rows: [], history: [], updatedAt: new Date().toISOString() }] }))
-    setMonth(newMonth)
-    setCreating(false)
-    toast.show({ tone: 'success', title: 'Draft created', message: `${monthLabel(newMonth)} requirement is ready to fill.` })
+  const status = req?.status
+  const submitted = status === 'pending' || status === 'approved'
+  const approvedNow = status === 'approved'
+  const go = (id) => (onNavigate ? () => onNavigate(id) : undefined)
+  const lockedMeta = approvedNow ? 'Ready in Booking' : 'Opens after approval'
+  const steps = [
+    { id: 'requirement', title: 'Requirement', icon: 'file', state: submitted ? 'done' : req ? 'progress' : 'todo', meta: !req ? 'Start a monthly draft' : status === 'rejected' ? 'Sent back for changes' : submitted ? 'Drafted and submitted' : 'Fill in your quantities', active: !submitted },
+    { id: 'approved', title: 'Approval', icon: 'shield', state: approvedNow ? 'done' : status === 'pending' ? 'attention' : req ? 'todo' : 'locked', meta: approvedNow ? 'Quantities fixed' : status === 'pending' ? 'With the approver' : 'After you submit', active: status === 'pending' },
+    { id: 'pndl', title: 'Book PNDL', icon: 'receipt', state: approvedNow ? 'todo' : 'locked', meta: lockedMeta, onClick: approvedNow ? go('booking') : undefined, active: approvedNow },
+    { id: 'dnpl', title: 'DNPL - Lift', icon: 'trend', state: approvedNow ? 'todo' : 'locked', meta: lockedMeta, onClick: approvedNow ? go('booking') : undefined },
+    { id: 'lift', title: 'Lift by strategy', icon: 'truck', state: approvedNow ? 'todo' : 'locked', meta: lockedMeta, onClick: approvedNow ? go('booking') : undefined },
+  ]
+  const doneCount = steps.filter((step) => step.state === 'done').length
+
+  if (flow) {
+    return <RequirementFlow key={`${flow.id || 'new'}-${flow.n}`} req={flow.id ? data.requirements.find((item) => item.id === flow.id) : null} user={user}
+      onClose={(closedMonth) => { if (closedMonth) setMonth(closedMonth); setFlow(null) }} onNew={() => setFlow({ id: null, n: Date.now() })} />
   }
 
-  return <div className="cd-st cd-pr">
-    <header className="cd-st-head">
-      <span className="cd-tile"><Icon name="file" size={22} /></span>
-      <div>
-        <p className="cd-eyebrow">Procurement planning</p>
-        <h1>Requirement gathering</h1>
-        <p className="cd-subtitle">Draft the monthly requirement and fix it once the approver approves.</p>
-      </div>
-    </header>
+  return <div className="cd-st cd-pr cd-jy-page cd-jy-fit">
+    <JourneyHero icon="file" eyebrow="Procurement planning" title="Requirement gathering" subtitle="Draft the monthly requirement, send it for approval and carry the fixed quantities into booking."
+      ring={{ value: doneCount, total: 5, label: 'stages' }}
+      action={permissions.create ? <button type="button" className="cd-button is-primary" onClick={() => setFlow({ id: null, n: Date.now() })}><Icon name="plus" size={16} />New requirement</button> : null}
+      filters={<MonthFilter months={months} month={month} onChange={setMonth} />}
+      steps={steps} />
 
     <div className="cd-pr-body">
-      <div className="cd-pr-toolbar">
-        <div className="cd-pr-month">
-          <label htmlFor="rq-select">Month</label>
-          <select id="rq-select" className="cd-pr-select" value={month} onChange={(event) => setMonth(event.target.value)} disabled={!months.length}>
-            {months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}
-          </select>
-          {req && <StatusBadge status={req.status} />}
-        </div>
-        <ol className="cd-pr-flow" aria-label="Approval flow">
-          {[['draft', 'Draft'], ['pending', 'Approval'], ['approved', 'Fixed']].map(([id, label], index) => {
-            const order = { draft: 0, rejected: 0, pending: 1, approved: 2 }[req?.status ?? 'draft']
-            return <li key={id} className={index < order ? 'is-done' : index === order ? 'is-current' : ''}><i aria-hidden="true">{index < order ? <Icon name="check" size={12} /> : index + 1}</i>{label}</li>
-          })}
-        </ol>
-        {permissions.create && <button type="button" className="cd-button is-primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} />New requirement</button>}
-      </div>
-
       {req
-        ? <Sheet key={req.id} req={req} bookings={data.bookings} user={user} permissions={permissions} />
+        ? <Sheet key={req.id} req={req} bookings={data.bookings} user={user} permissions={permissions} onStartFlow={(id) => setFlow({ id, n: Date.now() })} />
         : <div className="cd-card cd-pr-blank"><span className="cd-tile"><Icon name="file" size={22} /></span><h2>No requirement yet</h2><p>{permissions.create ? 'Create the first monthly requirement to get started.' : 'Requirements created by the team will appear here.'}</p></div>}
     </div>
-    {creating && <NewRequirementDialog existing={months} onCreate={create} onClose={() => setCreating(false)} />}
   </div>
 }

@@ -1,10 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import DatePicker from './DatePicker.jsx'
 import Icon from './Icon.jsx'
 import { BW_WINDOW_MONTHS, FA_FORMULA_LABEL, PRICE_UNITS, QUESTIONS, SECTIONS, backwardationWindow, calculateFa, displayAnswer, formatAmount, formatDate, normalizeCode, normalizeSupplier, storeSupplierDraft, validateQuestion, validateSupplier } from './supplier.js'
 import './dashboard/onboarding.css'
 import './dashboard/supplier.css'
 
 const REVIEW = QUESTIONS.length
+// Two questions answered on one screen. The second one has no screen of its own and always directly follows the first.
+const PAIRS = {
+  contractStart: { with: ['contractEnd'], title: 'What are the contract start and end dates?', help: 'The contract must end after it starts.', label: 'Contract start & end dates', fields: ['Start date', 'End date'] },
+  annualQty: { with: ['annualDiscount', 'monthlyDiscount'], title: 'What are the annual contract quantity and its discounts?', help: 'The MT committed for the contract year, the discount on that annual quantity, and the discount on the monthly quantity. Enter 0 for no discount.', label: 'Annual quantity & discounts', fields: ['Annual contract quantity', 'Annual quantity discount', 'Monthly quantity discount'] },
+}
+const INDEX_OF = Object.fromEntries(QUESTIONS.map((question, index) => [question.key, index]))
+const SECONDARY = new Set(Object.values(PAIRS).flatMap((pair) => pair.with.map((key) => INDEX_OF[key])))
+const partnersOf = (index) => (PAIRS[QUESTIONS[index]?.key]?.with || []).map((key) => INDEX_OF[key])
+const VISIBLE = QUESTIONS.map((_, index) => index).filter((index) => !SECONDARY.has(index))
+const norm = (index) => { let i = index; while (SECONDARY.has(i)) i -= 1; return i }
 const DONE = QUESTIONS.length + 1
 const sectionIndex = (id) => SECTIONS.findIndex((section) => section.id === id)
 const decimalOnly = (text, allowNegative = false) => text.replace(allowNegative ? /[^\d.,-]/g : /[^\d.,]/g, '')
@@ -49,8 +60,8 @@ function FaCalculator({ currency }) {
 export default function SupplierWizard({ mode, initialDraft, initialStep = 0, resumed = false, supplier, suppliers, onSave, onExit, onAddAnother }) {
   const editing = mode === 'edit'
   const [draft, setDraft] = useState(initialDraft)
-  const [step, setStep] = useState(editing ? REVIEW : Math.min(Math.max(initialStep, 0), REVIEW))
-  const [furthest, setFurthest] = useState(editing ? REVIEW : Math.min(Math.max(initialStep, 0), REVIEW))
+  const [step, setStep] = useState(editing ? REVIEW : norm(Math.min(Math.max(initialStep, 0), REVIEW)))
+  const [furthest, setFurthest] = useState(editing ? REVIEW : norm(Math.min(Math.max(initialStep, 0), REVIEW)))
   const [returnToReview, setReturnToReview] = useState(false)
   const [showError, setShowError] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -94,7 +105,8 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
     }
   }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function go(next) {
+  function go(target) {
+    const next = norm(target)
     window.clearTimeout(advanceTimer.current)
     setDirection(next >= step ? 'forward' : 'back')
     setShowError(false)
@@ -111,10 +123,11 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
 
   function advance(nextDraft = draft) {
     if (step < REVIEW) {
-      const error = validateQuestion(current, nextDraft, context)
+      const partners = partnersOf(step)
+      const error = [current, ...partners.map((index) => QUESTIONS[index])].map((question) => validateQuestion(question, nextDraft, context)).find(Boolean)
       if (error) { setShowError(true); inputRef.current?.focus?.(); return }
       if (returnToReview) { setReturnToReview(false); go(REVIEW); return }
-      go(step + 1)
+      go(step + 1 + partners.length)
       return
     }
     if (step === REVIEW) {
@@ -161,7 +174,9 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
     onExit()
   }
 
+  const partnerQuestions = current ? partnersOf(step).map((index) => QUESTIONS[index]) : []
   const fieldError = showError && current ? errors[current.key] : ''
+  const partnerErrors = partnerQuestions.map((question) => (showError ? errors[question.key] : ''))
   const describedBy = fieldError ? 'sw-error sw-help' : 'sw-help'
 
   // --- Question renderers --------------------------------------------------------
@@ -206,10 +221,9 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
 
       case 'amount':
         return <div className="cd-sw-compound">
-          <PriceUnitToggle name={question.key} value={value.unit} onChange={(unit) => setValue({ ...value, unit })} />
           <div className={`cd-onb-input cd-sw-number ${fieldError ? 'is-invalid' : ''}`}>
-            <input ref={inputRef} id="sw-input" type="text" inputMode="decimal" autoComplete="off" placeholder={question.placeholder} value={value.value} onChange={(event) => setValue({ ...value, value: decimalOnly(event.target.value) })} aria-label={`${question.label} in ${value.unit}`} {...common} />
-            <span className="cd-sw-unit">{value.unit}</span>
+            <input ref={inputRef} id="sw-input" type="text" inputMode="decimal" autoComplete="off" placeholder={question.placeholder} value={value.value} onChange={(event) => setValue({ value: decimalOnly(event.target.value), unit: 'USD/MT' })} aria-label={`${question.label} in USD/MT`} {...common} />
+            <span className="cd-sw-unit">USD/MT</span>
           </div>
         </div>
 
@@ -218,13 +232,12 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
         const addRow = () => setValue({ ...value, rows: [...value.rows, { from: '', value: '' }] })
         const removeRow = (index) => setValue({ ...value, rows: value.rows.filter((_, rowIndex) => rowIndex !== index) })
         return <div className="cd-sw-compound">
-          <PriceUnitToggle name={question.key} value={value.unit} onChange={(unit) => setValue({ ...value, unit })} />
           <div className="cd-sw-schedule" role="group" aria-label={`${question.label} by date`}>
             <div className="cd-sw-schedule-head" aria-hidden="true"><span>Effective from</span><span>{question.key === 'multiplicationFactor' ? 'Factor' : 'Value'}</span><span /></div>
             <ol>
               {value.rows.map((row, index) => <li key={index}>
-                <span className="cd-sw-mini-input"><input ref={index === 0 ? inputRef : undefined} id={index === 0 ? 'sw-input' : undefined} type="date" value={row.from} min={draft.contractStart || undefined} max={draft.contractEnd || undefined} onChange={(event) => updateRow(index, { from: event.target.value })} aria-label={`Row ${index + 1} effective from`} aria-describedby={describedBy} /></span>
-                <span className="cd-sw-mini-input"><input type="text" inputMode="decimal" autoComplete="off" placeholder={question.key === 'multiplicationFactor' ? '1.0000' : '0.00'} value={row.value} onChange={(event) => updateRow(index, { value: decimalOnly(event.target.value, question.allowNegative) })} aria-label={`Row ${index + 1} value in ${value.unit}`} aria-describedby={describedBy} /><em>{value.unit}</em></span>
+                <span className="cd-sw-mini-input"><DatePicker ref={index === 0 ? inputRef : undefined} id={index === 0 ? 'sw-input' : undefined} value={row.from} min={draft.contractStart || undefined} max={draft.contractEnd || undefined} onChange={(event) => updateRow(index, { from: event.target.value })} aria-label={`Row ${index + 1} effective from`} aria-describedby={describedBy} /></span>
+                <span className="cd-sw-mini-input"><input type="text" inputMode="decimal" autoComplete="off" placeholder={question.key === 'multiplicationFactor' ? '1.0000' : '0.00'} value={row.value} onChange={(event) => updateRow(index, { value: decimalOnly(event.target.value, question.allowNegative) })} aria-label={`Row ${index + 1} value${question.key === 'multiplicationFactor' ? '' : ` in ${value.unit}`}`} aria-describedby={describedBy} />{question.key !== 'multiplicationFactor' && <em>{value.unit}</em>}</span>
                 <button type="button" className="cd-icon-button is-danger" onClick={() => removeRow(index)} disabled={value.rows.length === 1} aria-label={`Remove row ${index + 1}`} title="Remove"><Icon name="trash" size={15} /></button>
               </li>)}
             </ol>
@@ -240,7 +253,7 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
       case 'date':
         return <div className={`cd-onb-input cd-sw-date ${fieldError ? 'is-invalid' : ''}`}>
           <Icon name="calendar" size={24} />
-          <input ref={inputRef} id="sw-input" type="date" value={value} min={question.key === 'contractEnd' ? draft.contractStart || undefined : undefined} onChange={(event) => setValue(event.target.value)} {...common} />
+          <DatePicker ref={inputRef} id="sw-input" value={value} min={question.key === 'contractEnd' ? draft.contractStart || undefined : undefined} onChange={(event) => setValue(event.target.value)} {...common} />
         </div>
 
       case 'number':
@@ -285,6 +298,33 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
     }
   }
 
+  /** Two questions side by side on one screen. */
+  function renderPair(first, others, labels) {
+    const field = (question, label, error, isFirst) => {
+      const setOne = (value) => { setDraft((previous) => ({ ...previous, [question.key]: value })); setShowError(false) }
+      const value = draft[question.key]
+      const id = `sw-${question.key}`
+      const aria = { 'aria-invalid': Boolean(error), 'aria-describedby': error ? `${id}-error` : undefined, 'aria-required': 'true' }
+      return <div className="cd-sw-pairfield">
+        <label htmlFor={id}>{label}</label>
+        {question.type === 'date'
+          ? <div className={`cd-onb-input cd-sw-date ${error ? 'is-invalid' : ''}`}>
+            <Icon name="calendar" size={22} />
+            <DatePicker ref={isFirst ? inputRef : undefined} id={id} value={value} min={question.key === 'contractEnd' ? draft.contractStart || undefined : undefined} onChange={(event) => setOne(event.target.value)} {...aria} />
+          </div>
+          : <div className={`cd-onb-input cd-sw-number ${error ? 'is-invalid' : ''}`}>
+            <input ref={isFirst ? inputRef : undefined} id={id} type="text" inputMode="decimal" autoComplete="off" placeholder={question.placeholder} value={value} onChange={(event) => setOne(event.target.value.replace(/[^\d.,-]/g, ''))} {...aria} />
+            <span className="cd-sw-unit">{question.unit(draft)}</span>
+          </div>}
+        {error && <p className="cd-onb-error" id={`${id}-error`} role="alert"><Icon name="warning" size={15} />{error}</p>}
+      </div>
+    }
+    return <div className={`cd-sw-pair ${others.length > 1 ? 'is-triple' : ''}`} role="group" aria-labelledby="sw-question">
+      {field(first, labels[0], fieldError, true)}
+      {others.map((question, i) => <Fragment key={question.key}>{field(question, labels[i + 1], partnerErrors[i], false)}</Fragment>)}
+    </div>
+  }
+
   function hintFor(question) {
     if (question.type === 'rolling') return 'Not mandatory. The dates are not saved; they are recalculated every day, so the window always runs from today to 3 months ahead.'
     if (question.type === 'choice') return 'Click an option, or use the arrow keys and press Enter.'
@@ -298,15 +338,17 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
 
   let stage
   if (current) {
-    const positionInSection = QUESTIONS.filter((question) => question.section === current.section).findIndex((question) => question.key === current.key) + 1
-    const sectionSize = QUESTIONS.filter((question) => question.section === current.section).length
+    const pair = PAIRS[current.key]
+    const inSection = VISIBLE.filter((index) => QUESTIONS[index].section === current.section)
+    const positionInSection = inSection.indexOf(step) + 1
+    const sectionSize = inSection.length
     stage = <form className="cd-onb-form cd-sw-form" onSubmit={submit} noValidate>
-      <p className="cd-onb-count" aria-live="polite">{section.label} · {positionInSection} of {sectionSize}<span className="cd-sw-overall">Question {step + 1} of {QUESTIONS.length}</span></p>
-      <h1 ref={headingRef} tabIndex={-1} id="sw-question">{GROUPED_TYPES.includes(current.type) ? current.question : <label htmlFor="sw-input">{current.question}</label>}</h1>
-      <p className="cd-onb-help" id="sw-help">{current.help}</p>
-      {renderInput(current)}
+      <p className="cd-onb-count" aria-live="polite">{section.label} · {positionInSection} of {sectionSize}<span className="cd-sw-overall">Question {VISIBLE.indexOf(step) + 1} of {VISIBLE.length}</span></p>
+      <h1 ref={headingRef} tabIndex={-1} id="sw-question">{pair ? pair.title : GROUPED_TYPES.includes(current.type) ? current.question : <label htmlFor="sw-input">{current.question}</label>}</h1>
+      <p className="cd-onb-help" id="sw-help">{pair ? pair.help : current.help}</p>
+      {pair ? renderPair(current, partnerQuestions, pair.fields) : renderInput(current)}
       <div className="cd-onb-under">
-        {fieldError ? <p className="cd-onb-error" id="sw-error" role="alert"><Icon name="warning" size={15} />{fieldError}</p> : <p className="cd-onb-hint">{hintFor(current) || ' '}</p>}
+        {fieldError && !pair ? <p className="cd-onb-error" id="sw-error" role="alert"><Icon name="warning" size={15} />{fieldError}</p> : <p className="cd-onb-hint">{hintFor(current) || ' '}</p>}
       </div>
       <div className="cd-onb-actions">
         <button className="cd-button cd-onb-back" type="button" onClick={back} disabled={step === 0 && !returnToReview}><Icon name="arrow" size={17} />Back</button>
@@ -375,12 +417,12 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
       <div className="cd-sw-rail-head">
         <p className="cd-eyebrow">Supplier master</p>
         <h2>{editing ? `Edit ${supplier.code}` : 'New supplier'}</h2>
-        <p className="cd-onb-rail-lede">{editing ? supplier.name : `${QUESTIONS.length} questions in ${SECTIONS.length} sections. Your answers are saved as a draft as you go.`}</p>
+        <p className="cd-onb-rail-lede">{editing ? supplier.name : `${VISIBLE.length} questions in ${SECTIONS.length} sections. Your answers are saved as a draft as you go.`}</p>
       </div>
       <ol className="cd-sw-sections">
         {SECTIONS.map((group, index) => {
-          const items = QUESTIONS.map((question, questionIndex) => ({ question, questionIndex })).filter(({ question }) => question.section === group.id)
-          const answered = items.filter(({ question, questionIndex }) => !errors[question.key] && (questionIndex < furthest || step >= REVIEW)).length
+          const items = QUESTIONS.map((question, questionIndex) => ({ question, questionIndex })).filter(({ question, questionIndex }) => question.section === group.id && !SECONDARY.has(questionIndex))
+          const answered = items.filter(({ question, questionIndex }) => !errors[question.key] && !partnersOf(questionIndex).some((index) => errors[QUESTIONS[index].key]) && (questionIndex < furthest || step >= REVIEW)).length
           const complete = answered === items.length
           const active = group.id === currentSection
           return <li key={group.id} className={`${complete ? 'is-done' : ''} ${active ? 'is-active' : ''}`}>
@@ -391,7 +433,7 @@ export default function SupplierWizard({ mode, initialDraft, initialStep = 0, re
             {active && <ul className="cd-sw-questions">
               {items.map(({ question, questionIndex }) => <li key={question.key}>
                 <button type="button" className={questionIndex === step ? 'is-current' : ''} disabled={questionIndex > furthest} aria-current={questionIndex === step ? 'step' : undefined} onClick={() => jumpTo(questionIndex)}>
-                  <i aria-hidden="true" className={!errors[question.key] && questionIndex < step ? 'is-done' : ''} />{question.label}
+                  <i aria-hidden="true" className={!errors[question.key] && questionIndex < step ? 'is-done' : ''} />{PAIRS[question.key]?.label || question.label}
                 </button>
               </li>)}
             </ul>}

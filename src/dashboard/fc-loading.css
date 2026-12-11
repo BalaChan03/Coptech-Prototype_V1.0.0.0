@@ -1,0 +1,54 @@
+/* AI forecast loading: AI core + strategy network, status line, progress. Theme tokens only. */
+.cd-fc { width: min(100%, 620px); margin: 0 auto; display: grid; justify-items: center; text-align: center; gap: 8px; }
+
+.cd-fc-net { position: relative; max-width: 100%; margin: 0 0 4px; }
+.cd-fc-net svg { position: absolute; inset: 0; overflow: visible; }
+.cd-fc-orbitline { fill: none; stroke: var(--cd-chip-border); stroke-width: 1; stroke-dasharray: 3 6; opacity: .8; }
+.cd-fc-orbitline.is-inner { opacity: .5; }
+
+/* radar sweep behind the core */
+.cd-fc-radar { position: absolute; width: 210px; height: 210px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 72%, color-mix(in srgb, var(--cd-accent) 5%, transparent) 80%, color-mix(in srgb, var(--cd-accent) 38%, transparent) 100%); -webkit-mask: radial-gradient(circle, transparent 28px, #000 29px); mask: radial-gradient(circle, transparent 28px, #000 29px); animation: cd-fc-turn 2.4s linear infinite; }
+
+/* core */
+.cd-fc-core { position: absolute; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--cd-accent) 92%, #fff), color-mix(in srgb, var(--cd-accent) 58%, #6b2a0c)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--cd-accent) 18%, transparent), 0 0 32px color-mix(in srgb, var(--cd-accent) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); animation: cd-fc-beat 1.8s ease-in-out infinite; }
+
+/* nodes */
+.cd-fc-link { stroke: var(--cd-chip-border); stroke-width: 1.2; stroke-dasharray: 4 5; transition: stroke .3s; }
+.cd-fc-node.is-live .cd-fc-link, .cd-fc-node.is-done .cd-fc-link { stroke: var(--cd-accent); stroke-dasharray: none; filter: drop-shadow(0 0 4px var(--cd-accent)); }
+.cd-fc-node .cd-fc-ring { fill: var(--cd-inset); stroke: var(--cd-chip-border); stroke-width: 1.5; transition: stroke .3s; }
+.cd-fc-node .cd-fc-dot { fill: var(--cd-chip-border); transition: fill .3s; }
+.cd-fc-node.is-live .cd-fc-ring { stroke: var(--cd-accent); animation: cd-fc-node 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.cd-fc-node.is-live .cd-fc-dot { fill: var(--cd-accent); }
+.cd-fc-node.is-done .cd-fc-ring { stroke: var(--cd-accent); }
+.cd-fc-node.is-done .cd-fc-dot { fill: var(--cd-accent); }
+.cd-fc-tick { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cd-fc-label { fill: var(--cd-faint); font-size: 12.5px; font-weight: 600; transition: fill .3s; }
+.cd-fc-node.is-live .cd-fc-label, .cd-fc-node.is-done .cd-fc-label { fill: var(--cd-text-strong); }
+.cd-fc-pulse-dot { fill: var(--cd-highlight); filter: drop-shadow(0 0 5px var(--cd-highlight)); }
+
+.cd-fc-tag { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.cd-fc-live { width: 8px; height: 8px; border-radius: 50%; background: var(--cd-accent); animation: cd-fc-ping 1.6s ease-out infinite; }
+.cd-fc-title { margin: 0; color: var(--cd-text-strong); font-size: clamp(22px, calc(2.1 * var(--vw, 1vw)), 28px); font-weight: 400; line-height: 1.2; }
+.cd-fc-sub { margin: 0; }
+.cd-fc-status { min-height: 1.4em; margin: 4px 0 0; color: var(--cd-accent); font-size: 14.5px; font-weight: 600; animation: cd-fr-in .35s var(--cd-ease) both; }
+
+.cd-fc-bar { position: relative; width: 100%; height: 8px; margin: 4px 0 16px; border-radius: 999px; background: var(--cd-track); }
+.cd-fc-bar > span { position: relative; display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cd-accent), var(--cd-highlight)); box-shadow: 0 0 16px color-mix(in srgb, var(--cd-accent) 55%, transparent); overflow: hidden; transition: width .08s linear; }
+.cd-fc-bar > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .55) 50%, transparent 80%); transform: translateX(-100%); animation: cd-fc-shine 1.4s ease-in-out infinite; }
+.cd-fc-bar > b { position: absolute; right: 0; top: 13px; color: var(--cd-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-fc-disclaimer { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--cd-faint); font-size: 12.5px; }
+
+@media (max-height: 760px) { .cd-fc-net { transform: scale(.82); transform-origin: top center; height: 222px !important; } .cd-fc-net { margin-bottom: -10px; } }
+@media (max-width: 480px) { .cd-fc-net { transform: scale(.8); transform-origin: top center; margin-bottom: -50px; } }
+
+@keyframes cd-fc-turn { to { transform: rotate(360deg); } }
+@keyframes cd-fc-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes cd-fc-node { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes cd-fc-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cd-accent) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes cd-fc-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .cd-fc *, .cd-fc *::before, .cd-fc *::after { animation: none !important; }
+  .cd-fc-radar { display: none; }
+}
+
+.cd-fc-star { display: block; flex: none; overflow: visible; }

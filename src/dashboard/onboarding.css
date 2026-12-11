@@ -169,7 +169,11 @@
   .cd-onb-form, .cd-onb-done { height: 100%; grid-template-rows: auto auto auto auto auto auto 1fr; }
   .cd-onb-review { grid-template-rows: auto auto auto auto auto 1fr; }
   .cd-onb-done { grid-template-rows: auto auto auto auto 1fr; align-content: start; }
-  .cd-onb-actions { align-self: end; }
+  .cd-onb-actions { align-self: end; width: 100%; min-width: 0; box-sizing: border-box; }
+  .cd-onb-actions > * { min-width: 0; }
+  .cd-onb-actions > .cd-onb-back { flex: none; }
+  .cd-onb-slide, .cd-onb-form, .cd-onb-review { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .cd-pf .cd-onb-slide { padding-left: 4px; padding-right: 4px; scroll-padding-inline: 4px; }
   .cd-onb-enter { display: none; }
   .cd-onb-actions > .is-primary { flex: 1; margin-left: 0; }
   .cd-onb-actions.is-center > .is-primary { width: 100%; }

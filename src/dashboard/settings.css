@@ -135,3 +135,12 @@
   .cd-st-row, .cd-st-row.is-server, .cd-st-security { grid-template-columns: minmax(0, 1fr); }
   .cd-st-savebar { flex-wrap: wrap; }
 }
+
+/* Phones: the summary reads as one sentence, and the save bar puts its buttons side by side. */
+@media (max-width: 640px) {
+  .cd-st-summary { display: block; line-height: 1.5; font-size: 14px; }
+  .cd-st-summary > svg { display: inline-block; margin-right: 8px; vertical-align: -3px; }
+  .cd-st-savebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  .cd-st-savebar > span, .cd-st-savebar > span:not(:first-child) { grid-column: 1 / -1; margin: 0; text-align: center; }
+  .cd-st-savebar > .cd-button { width: 100%; justify-content: center; }
+}

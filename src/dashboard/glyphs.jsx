@@ -41,6 +41,10 @@ export default function Glyph({ name, size = 22, className = '' }) {
 }
 
 export function BrandMark({ size = 46 }) {
+  return <img className="cd-brand-mark cd-brand-logo" src="/coptech_logo.png" width={size} height={size} alt="" decoding="async" />
+}
+
+export function BrandMarkOld({ size = 46 }) {
   return <svg className="cd-brand-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="cd-brand-ring" x1="0" y1="0" x2="1" y2="1">

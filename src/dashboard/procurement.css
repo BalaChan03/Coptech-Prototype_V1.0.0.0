@@ -215,9 +215,12 @@
 .cd-sg-pill.is-good { color: var(--cd-good); background: color-mix(in srgb, var(--cd-good) 14%, transparent); }
 .cd-sg-pill.is-bad { color: var(--cd-bad); background: color-mix(in srgb, var(--cd-bad) 14%, transparent); }
 .cd-sg-remark { color: var(--cd-muted); font-size: 13px; }
-.cd-sg-empty { display: grid !important; justify-items: center; gap: 6px; padding: 44px 16px !important; }
+.cd-sg-empty { display: table-cell !important; padding: 0 !important; }
+/* The table is wider than the screen on phones: pin the message to the visible width so it is truly centred. */
+.cd-sg-scroll { container-type: inline-size; }
+.cd-sg-empty-in { position: sticky; left: 0; width: 100cqw; display: grid; justify-items: center; gap: 6px; padding: 44px 16px; box-sizing: border-box; }
 .cd-sg-empty b { color: var(--cd-text-strong); font-size: 16px; }
-.cd-sg-empty > span:last-child { max-width: 420px; color: var(--cd-muted); font-size: 13.5px; }
+.cd-sg-empty-in > span:last-child { max-width: 420px; color: var(--cd-muted); font-size: 13.5px; }
 @media (max-width: 900px) { .cd-sg-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cd-sg-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--cd-line); }
 .cd-sg-pills button { display: inline-flex; align-items: center; gap: 8px; height: 36px; border: 1px solid var(--cd-chip-border); border-radius: 999px; padding: 0 14px; color: var(--cd-muted); background: var(--cd-chip-bg); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }

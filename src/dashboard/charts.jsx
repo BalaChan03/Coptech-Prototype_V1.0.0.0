@@ -1,4 +1,27 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+/**
+ * Chart tooltip drawn above the page (not inside the card), so a short card never cuts it off, and kept inside the screen.
+ * (x, y) are measured from the top-left of the chart box; placement 'above' sits over the point, 'below' starts at it.
+ */
+function FloatingTip({ chartRef, x, y, placement = 'below', className = '', children }) {
+  const tip = useRef(null)
+  const [pos, setPos] = useState(null)
+  useLayoutEffect(() => {
+    const box = chartRef.current?.getBoundingClientRect()
+    const element = tip.current
+    if (!box || !element) return
+    const w = element.offsetWidth
+    const h = element.offsetHeight
+    const left = Math.max(8, Math.min(box.left + x - w / 2, window.innerWidth - w - 8))
+    const wanted = placement === 'above' ? box.top + y - h - 14 : box.top + y
+    const top = Math.max(8, Math.min(wanted, window.innerHeight - h - 8))
+    setPos((previous) => (previous && Math.abs(previous.left - left) < 0.5 && Math.abs(previous.top - top) < 0.5 ? previous : { left, top }))
+  })
+  const host = chartRef.current?.closest('.cd-app') || document.body
+  return createPortal(<div ref={tip} className={`cd-tooltip cd-tooltip-fixed ${className}`} style={{ left: pos ? pos.left : -9999, top: pos ? pos.top : -9999 }} role="status">{children}</div>, host)
+}
 
 /**
  * Measures the chart box. The box gets its size from CSS (fixed height when the page
@@ -64,6 +87,16 @@ function monotonePath(points) {
   return path
 }
 
+/** Closes the tooltip when a tap or click lands outside the chart. */
+function useDismissOutside(ref, active, setActive) {
+  useEffect(() => {
+    if (active === null) return undefined
+    const away = (event) => { if (!ref.current?.contains(event.target)) setActive(null) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [active, ref, setActive])
+}
+
 function useActiveIndex(length) {
   const [active, setActive] = useState(null)
   const onKeyDown = useCallback((event) => {
@@ -84,6 +117,7 @@ export function LineChart({ labels, values, format, axisFormat = format, label }
   const [ref, { width, height, font }] = useChartBox()
   const gradientId = useId().replace(/:/g, '')
   const [active, setActive, onKeyDown] = useActiveIndex(values.length)
+  useDismissOutside(ref, active, setActive)
   const pad = { top: font * 1.1, right: font * 1.5, bottom: font * 2.4, left: font * 4.7 }
   const plotWidth = Math.max(width - pad.left - pad.right, 10)
   const plotHeight = Math.max(height - pad.top - pad.bottom, 10)
@@ -107,7 +141,7 @@ export function LineChart({ labels, values, format, axisFormat = format, label }
 
   const summary = labels.map((item, index) => `${item}: ${format(values[index])}`).join(', ')
   return <div className="cd-chart cd-chart-line" ref={ref} tabIndex={0} role="group" aria-label={`${label}. Use left and right arrow keys to read values.`} onKeyDown={onKeyDown} onBlur={() => setActive(null)}>
-    {width > 0 && height > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${summary}`} onPointerMove={handlePointer} onPointerLeave={() => setActive(null)}>
+    {width > 0 && height > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${summary}`} onPointerMove={handlePointer} onPointerDown={handlePointer} onPointerLeave={(event) => { if (event.pointerType !== 'touch') setActive(null) }}>
       <defs>
         <linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="cd-line-area-top" />
@@ -125,9 +159,9 @@ export function LineChart({ labels, values, format, axisFormat = format, label }
       {points.map((point, index) => <circle key={labels[index]} className={`cd-dot ${active === index ? 'is-active' : ''}`} cx={point.x} cy={point.y} r={active === index ? dot * 1.3 : dot} />)}
       {labels.map((item, index) => (labels.length - 1 - index) % showEvery === 0 && <text key={item} className="cd-axis" x={x(index)} y={height - font * 0.55} textAnchor="middle">{item}</text>)}
     </svg>}
-    {active !== null && width > 0 && height > 0 && <div className="cd-tooltip" style={{ left: points[active].x, top: points[active].y }} role="status">
+    {active !== null && width > 0 && height > 0 && <FloatingTip chartRef={ref} x={points[active].x} y={points[active].y} placement="above">
       <span>{labels[active]}</span><strong>{format(values[active])}</strong>
-    </div>}
+    </FloatingTip>}
   </div>
 }
 
@@ -158,6 +192,7 @@ export function GroupedBarChart({ groups, series, format, label }) {
   const [ref, { width, height, font }] = useChartBox()
   const uid = useId().replace(/:/g, '')
   const [active, setActive, onKeyDown] = useActiveIndex(groups.length)
+  useDismissOutside(ref, active, setActive)
   const pad = { top: font * 0.8, right: font * 0.5, bottom: font * 2.2, left: font * 2.8 }
   const plotWidth = Math.max(width - pad.left - pad.right, 10)
   const plotHeight = Math.max(height - pad.top - pad.bottom, 10)
@@ -172,7 +207,7 @@ export function GroupedBarChart({ groups, series, format, label }) {
 
   const summary = groups.map((group) => `${group.name}: ${series.map(({ key, label: name }) => `${name} ${format(group[key])}`).join(', ')}`).join('; ')
   return <div className="cd-chart cd-chart-bars" ref={ref} tabIndex={0} role="group" aria-label={`${label}. Use left and right arrow keys to read each division.`} onKeyDown={onKeyDown} onBlur={() => setActive(null)}>
-    {width > 0 && height > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${summary}`} onPointerLeave={() => setActive(null)}>
+    {width > 0 && height > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${summary}`} onPointerLeave={(event) => { if (event.pointerType !== 'touch') setActive(null) }}>
       <defs>
         {series.map(({ key }) => <linearGradient key={key} id={`${uid}-${key}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: `var(--cd-series-${key}-a)` }} />
@@ -186,7 +221,7 @@ export function GroupedBarChart({ groups, series, format, label }) {
       {groups.map((group, groupIndex) => {
         const groupLeft = pad.left + groupIndex * groupWidth
         const start = groupLeft + (groupWidth - clusterWidth) / 2
-        return <g key={group.name} className={`cd-bar-group ${active === groupIndex ? 'is-active' : ''}`} onPointerEnter={() => setActive(groupIndex)}>
+        return <g key={group.name} className={`cd-bar-group ${active === groupIndex ? 'is-active' : ''}`} onPointerEnter={() => setActive(groupIndex)} onPointerDown={() => setActive(groupIndex)}>
           <rect className="cd-bar-hit" x={groupLeft} y={pad.top} width={groupWidth} height={plotHeight} />
           {groupIndex > 0 && <line className="cd-gridline cd-gridline-vertical" x1={groupLeft} x2={groupLeft} y1={pad.top} y2={pad.top + plotHeight} />}
           {series.map(({ key }, seriesIndex) => {
@@ -198,9 +233,9 @@ export function GroupedBarChart({ groups, series, format, label }) {
         </g>
       })}
     </svg>}
-    {active !== null && width > 0 && height > 0 && <div className="cd-tooltip cd-tooltip-list" style={{ left: pad.left + active * groupWidth + groupWidth / 2, top: pad.top + 8 }} role="status">
+    {active !== null && width > 0 && height > 0 && <FloatingTip chartRef={ref} x={pad.left + active * groupWidth + groupWidth / 2} y={pad.top + 8} className="cd-tooltip-list">
       <span>{groups[active].name}</span>
       {series.map(({ key, label: name }) => <span key={key} className="cd-tooltip-row"><i className={`cd-swatch cd-swatch-${key}`} />{name}<strong>{format(groups[active][key])}</strong></span>)}
-    </div>}
+    </FloatingTip>}
   </div>
 }

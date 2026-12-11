@@ -1,14 +1,19 @@
 ﻿import { useMemo, useRef, useState } from 'react'
+import DatePicker from './DatePicker.jsx'
 import Icon from './Icon.jsx'
 import { Overlay, useModal } from './modal.jsx'
 import { useToast } from './toast.jsx'
 import { BOOKING_GROUPS, BOOKING_STATUS, CF_PENALTY_USD_PER_MT, CUTOFF_DAY, PRICING_TYPES, bookingDateOf, deadlinesFor, lifecycle, todayIso, bookedTotals, calcRow, coilStrategy, decimalOnly, fmt, fmtDate, fmtKg, fmtRate, formatStamp, groupOf, isApproved, loadMasterLists, makeId, monthLabel, num, periodText, pricingText, round, setProcurement, strategyKey, strategyTitle, unitKey, unitLabel, useProcurement } from './procurement.js'
 import { FORECAST_STRATEGIES, forecastStrategies, makeContext, previousFortnightPrice, priceKg, strategyPrice, termsFor, weekdays } from './pricing.js'
 import { dateText, useMarket } from './market.js'
+import { JourneyHero, StageHead } from './Journey.jsx'
+import MonthFilter from './MonthFilter.jsx'
+import { CoilFlow, LinkFlow, PndlFlow } from './BookingFlows.jsx'
+import { notify } from './notifications.js'
 import './dashboard/procurement.css'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const inr = (value) => `₹ ${fmtRate(value)}`
+const inr = (value) => `INR ${fmtRate(value)}`
 
 function Field({ id, label, error, wide = false, children }) {
   return <div className={`cd-dv-field ${wide ? 'is-wide' : ''}`}><label htmlFor={id}>{label}</label>{children}{error && <p className="cd-dv-error" role="alert"><Icon name="warning" size={14} />{error}</p>}</div>
@@ -67,7 +72,7 @@ function PndlDialog({ month, entry, suppliers, unitsLeft, isApprover, onSave, on
     if (!form.bookingDate) found.bookingDate = 'Choose the booking date.'
     if (!group) found.group = 'Choose the division.'
     else if (qtyNumber <= 0) found.qty = autoTotal > 0 || entry ? 'Enter the quantity to book.' : `Nothing is left to book for ${group}.`
-    else if (!entry && qtyNumber > autoTotal) found.qty = `Only ${fmt(autoTotal, 3)} T is left to book for ${group}.`
+    else if (!entry && qtyNumber > autoTotal) found.qty = `Only ${fmt(autoTotal, 3)} MT is left to book for ${group}.`
     const isPeriod = form.pricingType === 'Period Average'
     if (isPeriod && !form.periodFrom) found.periodFrom = 'Choose the from date.'
     if (isPeriod && !form.periodTo) found.periodTo = 'Choose the to date.'
@@ -95,30 +100,30 @@ function PndlDialog({ month, entry, suppliers, unitsLeft, isApprover, onSave, on
               {BOOKING_GROUPS.map((item) => <option key={item.id} value={item.id}>{item.label} ({item.hint})</option>)}
             </select>}
         </Field>
-        <Field id="bk-qty" label="Quantity to book (tons)" error={errors.qty}>
-          <span className="cd-st-money cd-pr-qty"><input id="bk-qty" type="text" inputMode="decimal" autoComplete="off" placeholder={group ? '0.00' : 'Choose a division first'} disabled={!group} value={qtyValue} onChange={(event) => { setQty(decimalOnly(event.target.value)); setQtyTouched(true); setErrors((current) => ({ ...current, qty: '' })) }} /><em>T</em></span>
+        <Field id="bk-qty" label="Quantity to book (MT)" error={errors.qty}>
+          <span className="cd-st-money cd-pr-qty"><input id="bk-qty" type="text" inputMode="decimal" autoComplete="off" placeholder={group ? '0.00' : 'Choose a division first'} disabled={!group} value={qtyValue} onChange={(event) => { setQty(decimalOnly(event.target.value)); setQtyTouched(true); setErrors((current) => ({ ...current, qty: '' })) }} /><em>MT</em></span>
         </Field>
         <Field id="bk-pmonth" label={`Month (${year})`}>
           <select id="bk-pmonth" className="cd-pr-select" value={form.pricingMonth} onChange={(event) => set('pricingMonth', event.target.value)}>{months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}</select>
         </Field>
         {!entry && group && <div className="cd-dv-field is-wide cd-pr-breakdown" aria-live="polite">
-          <label>Left to book for {group}{qtyTouched && autoTotal > 0 && qtyNumber !== autoTotal ? <button type="button" className="cd-link-button" onClick={() => setQtyTouched(false)}>Use {fmt(autoTotal, 3)} T</button> : null}</label>
+          <label>Left to book for {group}{qtyTouched && autoTotal > 0 && qtyNumber !== autoTotal ? <button type="button" className="cd-link-button" onClick={() => setQtyTouched(false)}>Use {fmt(autoTotal, 3)} MT</button> : null}</label>
           {parts.length
-            ? <ul>{(allocations.length ? allocations : parts.map((unit) => ({ ...unit, tons: 0 }))).map((row) => <li key={`${row.division}|${row.size}`}><span>{row.label}</span><b>{fmt(row.tons, 3)} T</b></li>)}<li className="is-total"><span>Total</span><b>{fmt(qtyNumber, 3)} of {fmt(autoTotal, 3)} T</b></li></ul>
+            ? <ul>{(allocations.length ? allocations : parts.map((unit) => ({ ...unit, tons: 0 }))).map((row) => <li key={`${row.division}|${row.size}`}><span>{row.label}</span><b>{fmt(row.tons, 3)} MT</b></li>)}<li className="is-total"><span>Total</span><b>{fmt(qtyNumber, 3)} of {fmt(autoTotal, 3)} MT</b></li></ul>
             : <p className="cd-pr-preview">Nothing is left to book for {group}.</p>}
         </div>}
         <Field id="bk-pricing" label="Booking strategy">
           <select id="bk-pricing" className="cd-pr-select" value={form.pricingType} onChange={(event) => set('pricingType', event.target.value)}>{PRICING_TYPES.map((name) => <option key={name}>{name}</option>)}</select>
         </Field>
-        <Field id="bk-rate" label="Unit rate in ₹ (optional)">
+        <Field id="bk-rate" label="Unit rate in INR (optional)">
           <input id="bk-rate" className="cd-pr-select" type="text" inputMode="decimal" autoComplete="off" placeholder="0.00" value={form.rate} onChange={(event) => set('rate', decimalOnly(event.target.value))} />
         </Field>
         {form.pricingType === 'Period Average' && <>
-          <Field id="bk-from" label="Period from" error={errors.periodFrom}><input id="bk-from" className="cd-pr-select" type="date" value={form.periodFrom} onChange={(event) => set('periodFrom', event.target.value)} /></Field>
-          <Field id="bk-to" label="Period to" error={errors.periodTo}><input id="bk-to" className="cd-pr-select" type="date" min={form.periodFrom || undefined} value={form.periodTo} onChange={(event) => set('periodTo', event.target.value)} /></Field>
+          <Field id="bk-from" label="Period from" error={errors.periodFrom}><DatePicker id="bk-from" className="cd-pr-select" value={form.periodFrom} onChange={(event) => set('periodFrom', event.target.value)} /></Field>
+          <Field id="bk-to" label="Period to" error={errors.periodTo}><DatePicker id="bk-to" className="cd-pr-select" min={form.periodFrom || undefined} value={form.periodTo} onChange={(event) => set('periodTo', event.target.value)} /></Field>
         </>}
         <Field id="bk-date" label="Booking date" error={errors.bookingDate}>
-          <input id="bk-date" className="cd-pr-select" type="date" value={form.bookingDate} onChange={(event) => set('bookingDate', event.target.value)} />
+          <DatePicker id="bk-date" className="cd-pr-select" value={form.bookingDate} onChange={(event) => set('bookingDate', event.target.value)} />
         </Field>
         {form.bookingDate && (() => {
           const { deadline, carryUntil } = deadlinesFor(form.bookingDate)
@@ -166,8 +171,8 @@ function CoilDialog({ mode, month, entry, suppliers, bookingOptions, lockedBooki
     if (!form.coil.trim()) found.coil = 'Enter the coil number.'
     if (!form.invoiceNo.trim()) found.invoiceNo = 'Enter the invoice number.'
     if (!form.invoiceDate) found.invoiceDate = 'Choose the invoice date.'
-    if (kg <= 0) found.kg = 'Enter the quantity in kg.'
-    else if (isLift && booking && kg > booking.availableKg) found.kg = `Only ${fmtKg(booking.availableKg)} kg is left on this booking.`
+    if (kg <= 0) found.kg = 'Enter the quantity in KG.'
+    else if (isLift && booking && kg > booking.availableKg) found.kg = `Only ${fmtKg(booking.availableKg)} KG is left on this booking.`
     setErrors(found)
     if (Object.keys(found).length) return
     const base = { invoiceNo: form.invoiceNo.trim(), invoiceDate: form.invoiceDate, coil: form.coil.trim(), kg: String(kg), tons: String(round(kg / 1000)) }
@@ -190,7 +195,7 @@ function CoilDialog({ mode, month, entry, suppliers, bookingOptions, lockedBooki
         {isLift ? <Field id="cl-booking" label="Lift against booking" error={errors.pndlId} wide>
           <select id="cl-booking" className="cd-pr-select" value={form.pndlId} disabled={Boolean(lockedBooking) && !entry} onChange={(event) => set('pndlId', event.target.value)}>
             <option value="">Choose booking…</option>
-            {bookingOptions.map((option) => <option key={option.id} value={option.id}>{option.label} · {fmtKg(option.availableKg)} kg left</option>)}
+            {bookingOptions.map((option) => <option key={option.id} value={option.id}>{option.label} · {fmtKg(option.availableKg)} KG left</option>)}
           </select>
         </Field> : <>
           <Field id="cl-supplier" label="Supplier" error={errors.supplier}>
@@ -206,16 +211,16 @@ function CoilDialog({ mode, month, entry, suppliers, bookingOptions, lockedBooki
           </Field>
         </>}
         <Field id="cl-coil" label="Coil no" error={errors.coil}><input id="cl-coil" className="cd-pr-select" type="text" autoComplete="off" spellCheck="false" maxLength={30} value={form.coil} onChange={(event) => set('coil', event.target.value)} /></Field>
-        <Field id="cl-kg" label="Invoice qty (kg)" error={errors.kg}><input id="cl-kg" className="cd-pr-select" type="text" inputMode="numeric" autoComplete="off" placeholder="0" value={form.kg} onChange={(event) => set('kg', event.target.value.replace(/\D/g, '').slice(0, 7))} /></Field>
+        <Field id="cl-kg" label="Invoice qty (KG)" error={errors.kg}><input id="cl-kg" className="cd-pr-select" type="text" inputMode="numeric" autoComplete="off" placeholder="0" value={form.kg} onChange={(event) => set('kg', event.target.value.replace(/\D/g, '').slice(0, 7))} /></Field>
         <Field id="cl-invoice" label="Invoice no" error={errors.invoiceNo}><input id="cl-invoice" className="cd-pr-select" type="text" autoComplete="off" spellCheck="false" maxLength={30} value={form.invoiceNo} onChange={(event) => set('invoiceNo', event.target.value.toUpperCase())} /></Field>
-        <Field id="cl-date" label="Invoice date" error={errors.invoiceDate}><input id="cl-date" className="cd-pr-select" type="date" value={form.invoiceDate} onChange={(event) => set('invoiceDate', event.target.value)} /></Field>
+        <Field id="cl-date" label="Invoice date" error={errors.invoiceDate}><DatePicker id="cl-date" className="cd-pr-select" value={form.invoiceDate} onChange={(event) => set('invoiceDate', event.target.value)} /></Field>
         {isLift && <>
-          <Field id="cl-settled" label="Settled price after discount (₹/kg)">
+          <Field id="cl-settled" label="Settled price after discount (INR/KG)">
             <input id="cl-settled" className="cd-pr-select" type="text" inputMode="decimal" autoComplete="off" placeholder={settledAuto ? `Auto ${fmtRate(settledAuto.price)}${settledAuto.provisional ? ' (provisional)' : ''}` : 'Auto from the strategy'} value={form.settled} onChange={(event) => set('settled', decimalOnly(event.target.value))} />
           </Field>
           <Field id="cl-diff" label="Difference qty (kg, optional)"><input id="cl-diff" className="cd-pr-select" type="text" inputMode="numeric" autoComplete="off" value={form.diffQty} onChange={(event) => set('diffQty', event.target.value.replace(/[^\d-]/g, '').slice(0, 7))} /></Field>
-          <Field id="cl-sdate" label="Selling date (optional)"><input id="cl-sdate" className="cd-pr-select" type="date" value={form.sellingDate} onChange={(event) => set('sellingDate', event.target.value)} /></Field>
-          <Field id="cl-sprice" label="Selling price after discount (₹/kg)">
+          <Field id="cl-sdate" label="Selling date (optional)"><DatePicker id="cl-sdate" className="cd-pr-select" value={form.sellingDate} onChange={(event) => set('sellingDate', event.target.value)} /></Field>
+          <Field id="cl-sprice" label="Selling price after discount (INR/KG)">
             <input id="cl-sprice" className="cd-pr-select" type="text" inputMode="decimal" autoComplete="off" disabled={!form.sellingDate} placeholder={sellingAuto ? `Previous fortnight avg ${fmtRate(sellingAuto)}` : 'Enter a selling date first'} value={form.sellingPrice} onChange={(event) => set('sellingPrice', decimalOnly(event.target.value))} />
           </Field>
           <Field id="cl-remarks" label="Remarks" wide><input id="cl-remarks" className="cd-pr-select" type="text" maxLength={80} placeholder={booking ? pricingText(booking) : ''} value={form.remarks} onChange={(event) => set('remarks', event.target.value)} /></Field>
@@ -229,84 +234,16 @@ function CoilDialog({ mode, month, entry, suppliers, bookingOptions, lockedBooki
   </Dialog>
 }
 
-// --- Link a price to unpriced (DNPL) coils: selling date + price, forecast, pick a strategy --------------------
-
-function LinkDialog({ coils, sellingDefault, forecast, onLink, onClose }) {
-  const supplier = coils[0]?.supplier || ''
-  const [sellingDate, setSellingDate] = useState(today())
-  const [price, setPrice] = useState('')
-  const [touched, setTouched] = useState(false)
-  const [result, setResult] = useState(null) // null = not forecast yet, else [{ strategy, kind: 'lower' | 'equal' }]
-  const [pick, setPick] = useState('')
-  // The selling price starts at the previous fortnight's average for the selling date, and can be changed.
-  const auto = sellingDate ? sellingDefault(supplier, sellingDate) : 0
-  const priceValue = touched ? price : auto ? String(round(auto, 2)) : ''
-  const totalKg = coils.reduce((sum, coil) => sum + num(coil.kg), 0)
-  const reset = () => { setResult(null); setPick('') }
-
-  function runForecast() {
-    if (!sellingDate || num(priceValue) <= 0) return
-    const list = forecast(supplier, sellingDate, num(priceValue))
-    setResult(list)
-    setPick(list[0]?.strategy || '')
-  }
-
-  const best = result?.[0] || null
-
-  return <Dialog labelId="lk-title" onClose={onClose} wide>
-    <DialogHead icon="spark" eyebrow="DNPL · link a price" title="Link a booking strategy" id="lk-title" onClose={onClose}
-      subtitle={`${coils.length} coil${coils.length === 1 ? '' : 's'} · ${fmtKg(totalKg)} kg · ${supplier}`} />
-    <div className="cd-pr-formgrid">
-      <Field id="lk-date" label="Selling date"><input id="lk-date" className="cd-pr-select" type="date" value={sellingDate} onChange={(event) => { setSellingDate(event.target.value); setTouched(false); reset() }} /></Field>
-      <Field id="lk-price" label="Selling price after discount (₹/kg)">
-        <input id="lk-price" className="cd-pr-select" type="text" inputMode="decimal" autoComplete="off" value={priceValue} onChange={(event) => { setPrice(decimalOnly(event.target.value)); setTouched(true); reset() }} />
-      </Field>
-    </div>
-    <div className="cd-lk-forecast">
-      <button type="button" className="cd-button is-primary" onClick={runForecast} disabled={!sellingDate || num(priceValue) <= 0}><Icon name="trend" size={16} />Forecast</button>
-    </div>
-    {result && <div className="cd-lk-results" aria-live="polite">
-      {best
-        ? <p className={`cd-lk-title cd-lk-best-line is-${best.kind}`}><i aria-hidden="true" />Best booking strategy · {best.kind === 'lower' ? 'lower than' : 'equal to'} the selling price</p>
-        : <p className="cd-pr-note is-warn"><Icon name="warning" size={16} /><span><b>Don't link this month.</b> No booking strategy is forecast to cost less than or equal to this selling price. Wait for next month.</span></p>}
-      <p className="cd-lk-sub">{best ? 'The best one is selected. You can choose a different booking strategy.' : 'You can still choose a booking strategy yourself.'}</p>
-      <div className="cd-lk-options" role="radiogroup" aria-label="Booking strategy">
-        {FORECAST_STRATEGIES.map((strategy) => <label key={strategy} className={pick === strategy ? 'is-selected' : ''}>
-          <input type="radio" name="lk-strategy" checked={pick === strategy} onChange={() => setPick(strategy)} />
-          <strong>{strategy === 'MASP' ? 'Month Average (MASP)' : strategy}</strong>
-          {best?.strategy === strategy && <em className="cd-lk-best">Best</em>}
-        </label>)}
-      </div>
-    </div>}
-    <div className="cd-dialog-actions">
-      <button className="cd-button" type="button" onClick={onClose}>Cancel</button>
-      <button className="cd-button is-primary" type="button" disabled={!pick} onClick={() => onLink({ strategyType: pick, sellingDate, sellingPrice: num(priceValue) })}>Link price to {coils.length} coil{coils.length === 1 ? '' : 's'}</button>
-    </div>
-  </Dialog>
-}
-
 function RejectDialog({ entry, onReject, onClose }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   return <Dialog labelId="rj-title" onClose={onClose}>
     <form onSubmit={(event) => { event.preventDefault(); if (!note.trim()) { setError('Tell the requester why.'); return } onReject(note.trim()) }} noValidate>
-      <DialogHead icon="warning" danger eyebrow="Booking request" title={`Reject ${entry.supplier} · ${fmt(num(entry.tons), 3)} T?`} id="rj-title" subtitle="The quantity stays out of PNDL and the requester sees your reason." />
+      <DialogHead icon="warning" danger eyebrow="Booking request" title={`Reject ${entry.supplier} · ${fmt(num(entry.tons), 3)} MT?`} id="rj-title" subtitle="The quantity stays out of PNDL and the requester sees your reason." />
       <div className="cd-dv-field"><label htmlFor="rj-note">Reason</label><textarea id="rj-note" className="cd-pr-textarea" rows={3} maxLength={300} value={note} onChange={(event) => { setNote(event.target.value); setError('') }} />{error && <p className="cd-dv-error" role="alert"><Icon name="warning" size={14} />{error}</p>}</div>
       <div className="cd-dialog-actions"><button className="cd-button" type="button" onClick={onClose}>Cancel</button><button className="cd-button is-danger" type="submit">Reject request</button></div>
     </form>
   </Dialog>
-}
-
-function DeadlineBadge({ life, final }) {
-  const usd = (value) => `$${fmtRate(value)}`
-  if (life.stage === 'complete') return <span className="cd-pr-badge is-good"><i aria-hidden="true" />Fully lifted</span>
-  if (life.stage === 'complete-late') return <span className="cd-pr-badge is-warn"><i aria-hidden="true" />Lifted late · penalty {usd(life.penaltyUsd)}</span>
-  if (life.stage === 'on-time') {
-    const text = life.daysLeft === 0 ? 'Due today' : `${life.daysLeft} day${life.daysLeft === 1 ? '' : 's'} left`
-    return <span className={`cd-pr-badge ${life.daysLeft <= 5 ? 'is-warn' : 'is-good'}`}><i aria-hidden="true" />{text} · {fmt(life.pending, 3)} T open</span>
-  }
-  if (life.stage === 'carry-forward') return <span className="cd-dl-stack"><span className="cd-pr-badge is-warn"><i aria-hidden="true" />Carried forward · penalty {usd(life.penaltyUsd)}</span><small>{fmt(life.pending, 3)} T open until {dateText(life.carryUntil)}</small></span>
-  return <span className="cd-dl-stack"><span className="cd-pr-badge is-bad"><i aria-hidden="true" />Closed at month-end price</span><small>LME close {dateText(life.carryUntil)}: {final ? `${final.provisional ? '≈ ' : ''}₹ ${fmtRate(final.price)}/kg` : ''} · penalty {usd(life.penaltyUsd)}</small></span>
 }
 
 function DeleteDialog({ title, message, onConfirm, onClose }) {
@@ -325,7 +262,7 @@ function statsOf(group) {
   const gains = group.coils.map((coil) => (coil.sellingPrice !== '' && coil.sellingPrice != null && coil.settledPrice ? round((num(coil.sellingPrice) - num(coil.settledPrice)) * num(coil.kg), 2) : null))
   return { bookedKg, liftedAgainst, linked, balance: round(bookedKg - liftedAgainst), gains, totalGain: round(gains.reduce((sum, value) => sum + (value || 0), 0), 2), hasGain: gains.some((value) => value !== null) }
 }
-const money = (value) => `${value < 0 ? '-' : value > 0 ? '+' : ''}₹${fmtRate(Math.abs(value))}`
+const money = (value) => `${value < 0 ? '-' : value > 0 ? '+' : ''}INR ${fmtRate(Math.abs(value))}`
 
 function StrategyGrid({ group, permissions, onAdd, onEdit, onDelete, onUnlink }) {
   const { bookedKg, liftedAgainst, linked, balance, gains, totalGain, hasGain } = statsOf(group)
@@ -337,23 +274,23 @@ function StrategyGrid({ group, permissions, onAdd, onEdit, onDelete, onUnlink })
       {permissions.create && group.bookings.length > 0 && <button type="button" className="cd-button is-primary" onClick={onAdd}><Icon name="plus" size={16} />Add lifted coil</button>}
     </div>
     <div className="cd-sg-stats">
-      <div className="is-booked"><span>Booked qty</span><b>{fmtKg(bookedKg)}<small>kg</small></b><i>{group.bookings.length} booking{group.bookings.length === 1 ? '' : 's'}</i></div>
-      <div><span>Lifted qty</span><b>{fmtKg(liftedAgainst)}<small>kg</small></b><i>{linked ? `+ ${fmtKg(linked)} kg linked from DNPL` : `${Math.round(progress)}% of booked`}</i></div>
-      <div className={balance < 0 ? 'is-bad' : balance === 0 && bookedKg > 0 ? 'is-good' : ''}><span>Balance qty</span><b>{fmtKg(balance)}<small>kg</small></b><i>Booked − lifted</i></div>
+      <div className="is-booked"><span>Booked qty</span><b>{fmtKg(bookedKg)}<small>KG</small></b><i>{group.bookings.length} booking{group.bookings.length === 1 ? '' : 's'}</i></div>
+      <div><span>Lifted qty</span><b>{fmtKg(liftedAgainst)}<small>KG</small></b><i>{linked ? `+ ${fmtKg(linked)} KG linked from DNPL` : `${Math.round(progress)}% of booked`}</i></div>
+      <div className={balance < 0 ? 'is-bad' : balance === 0 && bookedKg > 0 ? 'is-good' : ''}><span>Balance qty</span><b>{fmtKg(balance)}<small>KG</small></b><i>Booked − lifted</i></div>
       <div className={hasGain ? (totalGain >= 0 ? 'is-good' : 'is-bad') : ''}><span>Gain / loss</span><b>{hasGain ? money(totalGain) : '—'}</b><i>{hasGain ? 'Selling − settled price' : 'Add selling prices'}</i></div>
     </div>
     <span className="cd-sg-bar" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
     <div className="cd-pr-scroll cd-sg-scroll">
       <table className="cd-pr-table is-list cd-sg-table">
         <thead>
-          <tr><th className="is-left">Coil no</th><th>Invoice qty (kg)</th><th className="is-left">Invoice no</th><th className="is-left">Invoice date</th><th>Settled price after discount</th><th className="is-left">Selling date</th><th>Selling price after discount</th><th>Difference qty</th><th>Quantified gain / loss</th><th className="is-left">Remarks</th><th><span className="sr-only">Actions</span></th></tr>
+          <tr><th className="is-left">Coil no</th><th>Invoice qty (KG)</th><th className="is-left">Invoice no</th><th className="is-left">Invoice date</th><th>Settled price after discount</th><th className="is-left">Selling date</th><th>Selling price after discount</th><th>Difference qty</th><th>Quantified gain / loss</th><th className="is-left">Remarks</th><th><span className="sr-only">Actions</span></th></tr>
         </thead>
         <tbody>
-          {group.coils.length === 0 && <tr><td colSpan={11} className="cd-pr-empty cd-sg-empty">
+          {group.coils.length === 0 && <tr><td colSpan={11} className="cd-pr-empty cd-sg-empty"><div className="cd-sg-empty-in">
             <span className="cd-tile"><Icon name="package" size={22} /></span>
             <b>{group.bookings.length ? 'No coils lifted at this strategy yet' : 'No approved booking at this strategy yet'}</b>
             <span>{group.bookings.length ? 'Add a lifted coil to price it at this strategy.' : 'Send a PNDL booking request for it first. Once the approver accepts it, coils can be lifted here.'}</span>
-          </td></tr>}
+          </div></td></tr>}
           {group.coils.map((coil, index) => {
             const gain = gains[index]
             return <tr key={coil.id}>
@@ -383,7 +320,7 @@ function StrategyGrid({ group, permissions, onAdd, onEdit, onDelete, onUnlink })
 
 /** Booking: approved requirement quantities, PNDL booking requests (approved by the approver), coils lifted at each
  *  booking strategy's price, and DNPL coils that get a price linked through a forecast. */
-export default function BookingPage({ permissions, suppliers = [], user }) {
+export default function BookingPage({ permissions, suppliers = [], user, onNavigate }) {
   const toast = useToast()
   const [data] = useProcurement()
   const [market] = useMarket()
@@ -398,7 +335,8 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
   const [gridKey, setGridKey] = useState('')
   const [gridMonth, setGridMonth] = useState('')
   const [selected, setSelected] = useState([]) // DNPL coil ids chosen for price linking
-  const req = approved.find((item) => item.month === month) || approved[0]
+  const pickedMonth = /^[0-9]{4}-[0-9]{2}$/.test(month) ? month : approved[0]?.month || ''
+  const req = approved.find((item) => item.month === pickedMonth)
   const activeMonth = req?.month || ''
 
   // --- price engine, using the LME / SBI TT history and the supplier's terms ---
@@ -438,15 +376,7 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
   // --- lift / link deadlines, carry-forward penalty and the month-end final price ---
   const allCoils = data.bookings.filter((entry) => entry.kind === 'dnpl')
   const lifeOf = (entry) => lifecycle(entry, allCoils)
-  const finalFor = (entry, life) => (life.stage === 'closed-out'
-    ? { price: priceKg(ctx, life.carryUntil, 'LME CSP', termsOf(entry.supplier, life.carryUntil), true), lme: ctx.value(life.carryUntil).lme, provisional: life.carryUntil > ctx.lastDate }
-    : null)
   const approvedBookings = bookings.filter((entry) => isApproved(entry))
-  const lives = approvedBookings.map(lifeOf)
-  const penaltyTotal = round(lives.reduce((total, life) => total + life.penaltyUsd, 0), 2)
-  const carriedCount = lives.filter((life) => life.stage === 'carry-forward').length
-  const closedCount = lives.filter((life) => life.stage === 'closed-out').length
-  const dueSoon = lives.filter((life) => life.stage === 'on-time' && life.pending > 0 && life.daysLeft >= 0 && life.daysLeft <= 5).length
   const approvedTotal = sum((unit) => unit.approvedQty)
   const pndlTotal = sum((unit) => unit.pending)
   const dnplTotal = sum((unit) => unit.unpriced)
@@ -486,23 +416,30 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
   const mutate = (updater) => setProcurement((state) => ({ ...state, bookings: updater(state.bookings) }))
   const stamp = () => new Date().toISOString()
 
+  // New entries are made in a guided flow that stays open to show its confirmation; edits use the dialogs.
+  const inFlow = Boolean(dialog && !dialog.entry && ['pndl', 'lift', 'dnpl', 'link'].includes(dialog.type))
+
   function saveBooking(input) {
     const editing = dialog.entry
-    const { allocations, ...shared } = input
+    const batch = Array.isArray(input) ? input : [input]
+    const { allocations, ...shared } = batch[0]
     const status = isApprover ? 'approved' : 'pending'
     const meta = { status, requestedBy: user.name, requestedAt: stamp(), reviewedBy: isApprover ? user.name : '', reviewedAt: isApprover ? stamp() : '', note: '' }
     mutate((list) => editing
       ? list.map((item) => (item.id === editing.id ? { ...item, ...shared, ...allocations[0], ...meta } : item))
-      : [...list, ...allocations.map((part) => ({ id: makeId(), month: activeMonth, kind: 'pndl', ...shared, ...part, ...meta }))])
-    setDialog(null)
-    const totalTons = round(allocations.reduce((total, part) => total + num(part.tons), 0))
-    toast.show({ tone: 'success', title: isApprover ? 'Booking added' : 'Sent for approval', message: `${shared.supplier} · ${fmt(totalTons, 3)} T${isApprover ? ' booked.' : ' is waiting for the approver.'}` })
+      : [...list, ...batch.flatMap(({ allocations: parts, ...own }) => parts.map((part) => ({ id: makeId(), month: activeMonth, kind: 'pndl', ...own, ...part, ...meta })))])
+    if (!inFlow) setDialog(null)
+    const totalTons = round(batch.reduce((sum, item) => sum + item.allocations.reduce((total, part) => total + num(part.tons), 0), 0))
+    const what = batch.length > 1 ? `${batch.length} bookings` : shared.supplier
+    if (!isApprover) notify({ to: 'approver', from: user.role, title: batch.length > 1 ? `${batch.length} bookings waiting for approval` : 'Booking waiting for approval', message: `${user.name} requested ${fmt(totalTons, 3)} MT${batch.length > 1 ? ` in ${batch.length} bookings` : ` of ${shared.supplier} (${pricingText({ month: activeMonth, ...shared })})`}.`, view: 'booking', tone: 'warn' })
+    toast.show({ tone: 'success', title: isApprover ? (batch.length > 1 ? 'Bookings added' : 'Booking added') : 'Sent for approval', message: `${what} · ${fmt(totalTons, 3)} MT${isApprover ? ' booked.' : ' is waiting for the approver.'}` })
   }
 
   function review(entry, status, note = '') {
     mutate((list) => list.map((item) => (item.id === entry.id ? { ...item, status, reviewedBy: user.name, reviewedAt: stamp(), note } : item)))
     setRejecting(null)
-    toast.show({ tone: status === 'approved' ? 'success' : 'danger', title: status === 'approved' ? 'Booking approved' : 'Booking rejected', message: `${entry.supplier} · ${fmt(num(entry.tons), 3)} T ${status === 'approved' ? 'now counts in PNDL.' : 'stays out of PNDL.'}` })
+    notify({ to: 'admin', from: user.role, title: status === 'approved' ? 'Booking approved' : 'Booking rejected', message: `${user.name} ${status === 'approved' ? 'approved' : 'rejected'} your ${entry.supplier} booking of ${fmt(num(entry.tons), 3)} MT${status === 'rejected' && note ? `: ${note}` : '.'}`, view: 'booking', tone: status === 'approved' ? 'good' : 'bad' })
+    toast.show({ tone: status === 'approved' ? 'success' : 'danger', title: status === 'approved' ? 'Booking approved' : 'Booking rejected', message: `${entry.supplier} · ${fmt(num(entry.tons), 3)} MT ${status === 'approved' ? 'now counts in PNDL.' : 'stays out of PNDL.'}` })
   }
 
   function saveCoil(values) {
@@ -511,8 +448,9 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
     const source = values.pndlId ? bookings.find((item) => item.id === values.pndlId) : null
     const extra = source && !editing ? { linkedOn: bookingDateOf(source) } : {}
     mutate((list) => (editing ? list.map((item) => (item.id === editing.id ? { ...item, ...values } : item)) : [...list, { id: makeId(), month: activeMonth, kind: 'dnpl', ...values, ...extra }]))
-    setDialog(null)
-    toast.show({ tone: 'success', title: editing ? 'Coil updated' : dialog.type === 'lift' ? 'Coil lifted' : 'Coil added to DNPL', message: `${values.coil} · ${fmtKg(values.kg)} kg.` })
+    if (!inFlow) setDialog(null)
+    if (!editing && !values.pndlId) { setDialog(null); setTab('dnpl') } // a new DNPL coil: leave the flow and land on the DNPL register
+    toast.show({ tone: 'success', title: editing ? 'Coil updated' : dialog.type === 'lift' ? 'Coil lifted' : 'Coil added to DNPL', message: `${values.coil} · ${fmtKg(values.kg)} KG.` })
   }
 
   function linkPrice({ strategyType, sellingDate, sellingPrice }) {
@@ -523,7 +461,7 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
       const settled = settledFor({ supplier: item.supplier, pricingType: strategyType, pricingMonth, refDate: sellingDate })
       return { ...item, strategyType, strategyMonth: pricingMonth, linkedOn: todayIso(), sellingDate, sellingPrice: round(sellingPrice, 2), settledPrice: round(settled.price, 2), settledProvisional: settled.provisional, remarks: strategyTitle({ pricingMonth, pricingType: strategyType }) }
     }))
-    setDialog(null)
+    if (!inFlow) setDialog(null)
     setSelected([])
     setGridMonth(pricingMonth)
     setGridKey(strategyKey({ pricingMonth, pricingType: strategyType, periodFrom: '', periodTo: '' }))
@@ -540,64 +478,74 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
     mutate((list) => list.filter((item) => item.id !== entry.id))
     setDeleting(null)
     setSelected((current) => current.filter((id) => id !== entry.id))
-    toast.show({ tone: 'danger', title: 'Entry deleted', message: `${entry.kind === 'dnpl' && entry.coil ? `Coil ${entry.coil}` : entry.supplier} · ${fmt(num(entry.tons), 3)} T was removed.` })
+    toast.show({ tone: 'danger', title: 'Entry deleted', message: `${entry.kind === 'dnpl' && entry.coil ? `Coil ${entry.coil}` : entry.supplier} · ${fmt(num(entry.tons), 3)} MT was removed.` })
   }
 
-  const tabs = [
-    { id: 'overview', label: 'Overview', count: units.length },
-    { id: 'pndl', label: 'PNDL', count: bookings.length, alert: awaitingCount },
-    { id: 'lifted', label: 'Lifted · by strategy', count: pricedCount },
-    { id: 'dnpl', label: 'DNPL', count: coils.length },
-  ]
   const toggleSelect = (id) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   const selectedCoils = unpriced.filter((coil) => selected.includes(coil.id))
   const allSelected = unpriced.length > 0 && unpriced.every((coil) => selected.includes(coil.id))
 
-  return <div className="cd-st cd-pr">
-    <header className="cd-st-head">
-      <span className="cd-tile"><Icon name="receipt" size={22} /></span>
-      <div>
-        <p className="cd-eyebrow">Procurement planning</p>
-        <h1>Booking (PNDL &amp; DNPL)</h1>
-        <p className="cd-subtitle">Approved quantities, booked by division.</p>
-      </div>
-    </header>
+  // --- the journey: requirement → approval → book PNDL → lift by strategy → link price (DNPL) ---
+  const bookedTotal = sum((unit) => unit.booked)
+  const leftTotal = sum((unit) => unit.left)
+  const liftedKgAll = round(coils.filter((coil) => coil.pndlId).reduce((total, coil) => total + num(coil.kg), 0))
+  const pndlDone = approvedTotal > 0 && leftTotal <= 0
+  const liftDone = approvedBookings.length > 0 && pndlTotal <= 0 && unpriced.length === 0
+  const dnplDone = coils.length > 0 && unpriced.length === 0
+  const goTab = (id) => () => { setTab(id); setSelected([]) }
+  const steps = [
+    { id: 'requirement', title: 'Requirement', icon: 'file', state: 'done', meta: `${monthLabel(activeMonth)} gathered`, onClick: onNavigate ? () => onNavigate('requirement-gathering') : undefined },
+    { id: 'approved', title: 'Approval', icon: 'shield', state: 'done', meta: `${fmt(approvedTotal)} MT approved`, active: tab === 'overview', onClick: goTab('overview') },
+    { id: 'pndl', title: 'Book PNDL', icon: 'receipt', state: pndlDone ? 'done' : bookedTotal > 0 || bookings.length ? 'progress' : 'todo', meta: `${fmt(bookedTotal)} of ${fmt(approvedTotal)} MT booked`, active: tab === 'pndl', alert: awaitingCount, onClick: goTab('pndl') },
+    { id: 'dnpl', title: 'DNPL - Lift', icon: 'trend', state: dnplDone ? 'done' : unpriced.length ? 'attention' : coils.length ? 'progress' : 'todo', meta: unpriced.length ? `${unpriced.length} coil${unpriced.length === 1 ? '' : 's'} waiting for a price` : `${coils.length} coil${coils.length === 1 ? '' : 's'} in register`, active: tab === 'dnpl', onClick: goTab('dnpl') },
+    { id: 'lift', title: 'Lift by strategy', icon: 'truck', state: liftDone ? 'done' : liftedKgAll > 0 ? 'progress' : 'todo', meta: `${fmtKg(liftedKgAll)} KG lifted · ${fmt(pndlTotal, 3)} MT pending`, active: tab === 'lifted', onClick: goTab('lifted') },
+  ]
+  const doneCount = steps.filter((step) => step.state === 'done').length
+  const STAGE = {
+    overview: { number: 2, icon: 'shield', title: 'Approved quantities', description: 'The approver fixed these quantities. See how much of each unit is booked, lifted and still open.', next: { label: 'Book PNDL', to: 'pndl' } },
+    pndl: { number: 3, icon: 'receipt', title: 'Book PNDL · priced, not dispatched', description: 'Fix the price strategy for approved MT before the copper ships. Requests from the team wait for the approver.', next: { label: 'DNPL - Lift', to: 'dnpl' } },
+    lifted: { number: 5, icon: 'truck', title: 'Lift by strategy', description: 'Dispatch coils against an approved booking. Each coil is priced at its strategy’s average and gain or loss is tracked.', next: null },
+    dnpl: { number: 4, icon: 'trend', title: 'DNPL · dispatched, not priced', description: 'Coils that arrived without a price. Select them, forecast the best strategy against a selling price and link it.', next: null },
+  }[tab]
+  const stageActions = <>
+    {tab === 'pndl' && permissions.create && <button type="button" className="cd-button is-primary" onClick={() => setDialog({ type: 'pndl' })}><Icon name="plus" size={16} />Add booking request</button>}
+    {tab === 'dnpl' && permissions.create && <button type="button" className="cd-button" onClick={() => setDialog({ type: 'dnpl' })}><Icon name="plus" size={16} />Lift a coil</button>}
+    {tab === 'dnpl' && permissions.edit && <button type="button" className="cd-button is-primary" disabled={!selectedCoils.length} onClick={() => setDialog({ type: 'link' })}><Icon name="trend" size={16} />Link price{selectedCoils.length ? ` (${selectedCoils.length})` : ''}</button>}
+  </>
+  const hero = { icon: 'receipt', eyebrow: 'Procurement planning', title: 'Booking (PNDL & DNPL)', subtitle: 'Book approved copper, lift it by strategy and link prices to unpriced coils.' }
 
-    {!req ? <div className="cd-pr-body"><div className="cd-card cd-pr-blank"><span className="cd-tile"><Icon name="clock" size={22} /></span><h2>Nothing to book yet</h2><p>Quantities appear here once the approver approves a monthly requirement.</p></div></div> : <div className="cd-pr-body">
-      <div className="cd-pr-toolbar">
-        <div className="cd-pr-month">
-          <label htmlFor="bk-select">Month</label>
-          <select id="bk-select" className="cd-pr-select" value={activeMonth} onChange={(event) => { setMonth(event.target.value); setSelected([]) }}>
-            {approved.map((item) => <option key={item.id} value={item.month}>{monthLabel(item.month)}</option>)}
-          </select>
-          <span className="cd-pr-badge is-good"><i aria-hidden="true" />Requirement approved{req.decidedBy ? ` by ${req.decidedBy}` : ''}{req.decidedAt ? ` · ${formatStamp(req.decidedAt)}` : ''}</span>
+  if (inFlow && req) {
+    const close = () => setDialog(null)
+    if (dialog.type === 'pndl') return <PndlFlow month={activeMonth} suppliers={supplierNames} unitsLeft={unitsLeft} isApprover={isApprover} onSave={saveBooking} onClose={close} />
+    if (dialog.type === 'lift') return <CoilFlow mode="lift" month={activeMonth} suppliers={supplierNames} bookingOptions={optionsWithOwn(dialog.booking)} lockedBooking={dialog.booking?.bookings.length === 1 ? dialog.booking.bookings[0].id : ''} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={close} />
+    if (dialog.type === 'dnpl') return <CoilFlow mode="dnpl" month={activeMonth} suppliers={supplierNames} bookingOptions={[]} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={close} />
+    return <LinkFlow coils={selectedCoils} sellingDefault={sellingDefault} forecast={forecast} onLink={linkPrice} onClose={close} />
+  }
+
+  const monthFilter = <MonthFilter months={approved.map((item) => item.month)} month={pickedMonth} onChange={(value) => { setMonth(value); setSelected([]) }} />
+  return <div className="cd-st cd-pr cd-jy-page">
+    {!req ? <>
+      <JourneyHero {...hero} filters={monthFilter}
+        steps={[
+          { id: 'requirement', title: 'Requirement', icon: 'file', state: 'todo', meta: 'Draft the monthly need', onClick: onNavigate ? () => onNavigate('requirement-gathering') : undefined },
+          { id: 'approved', title: 'Approval', icon: 'shield', state: 'locked', meta: 'Waiting for a requirement' },
+          { id: 'pndl', title: 'Book PNDL', icon: 'receipt', state: 'locked', meta: 'Opens after approval' },
+          { id: 'dnpl', title: 'DNPL - Lift', icon: 'trend', state: 'locked', meta: 'Opens after approval' },
+          { id: 'lift', title: 'Lift by strategy', icon: 'truck', state: 'locked', meta: 'Opens after approval' },
+        ]} />
+      <div className="cd-pr-body"><div className="cd-card cd-pr-blank"><span className="cd-tile"><Icon name="clock" size={22} /></span><h2>Nothing to book yet</h2><p>Quantities appear here once the approver approves a monthly requirement.</p>{onNavigate && <button type="button" className="cd-button is-primary" onClick={() => onNavigate('requirement-gathering')}>Go to Requirement gathering<Icon name="arrow" size={16} /></button>}</div></div>
+    </> : <div className="cd-pr-body">
+      <JourneyHero {...hero} filters={monthFilter}
+        ring={{ value: doneCount, total: 5, label: 'stages' }}
+        badges={<>
           {awaitingCount > 0 && <span className="cd-pr-badge is-warn"><i aria-hidden="true" />{awaitingCount} booking{awaitingCount === 1 ? '' : 's'} awaiting approval</span>}
-        </div>
-      </div>
+        </>}
+        steps={steps} />
 
-      <div className="cd-pr-stats cd-pr-kpis">
-        <div><span>Approved qty</span><b>{fmt(approvedTotal)}<small>T</small></b></div>
-        <div className="is-accent"><span>PNDL · pending</span><b>{fmt(pndlTotal)}<small>T</small></b></div>
-        <div className="is-accent"><span>DNPL · unpriced</span><b>{fmt(dnplTotal)}<small>T</small></b></div>
-        <div className={diffTotal < 0 ? 'is-bad' : 'is-good'}><span>PNDL − DNPL</span><b>{diffTotal > 0 ? '+' : ''}{fmt(diffTotal)}<small>T</small></b></div>
-        <label className="cd-pr-kpi-input"><span>Available for SD</span>
-          <span className="cd-pr-sdwrap"><input type="text" inputMode="decimal" autoComplete="off" placeholder="0.00" value={sd} readOnly={!permissions.edit} onChange={(event) => { const value = decimalOnly(event.target.value); setProcurement((state) => ({ ...state, sd: { ...state.sd, [activeMonth]: value } })) }} /><small>T</small></span>
-        </label>
-      </div>
+      <section className="cd-card cd-pr-sheetcard" aria-label={STAGE.title}>
+        <StageHead number={STAGE.number} icon={STAGE.icon} title={STAGE.title} description={STAGE.description} actions={stageActions} next={STAGE.next ? { label: `Next: ${STAGE.next.label}`, onClick: goTab(STAGE.next.to) } : null} />
 
-      <section className="cd-card cd-pr-sheetcard" aria-label="Booking">
-        <div className="cd-pr-tabbar">
-          <div className="cd-pr-ptabs" role="tablist" aria-label="Booking views">
-            {tabs.map((item) => <button key={item.id} type="button" role="tab" id={`bk-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="bk-panel" className={tab === item.id ? 'is-selected' : ''} onClick={() => setTab(item.id)}>{item.label}<b>{item.count}</b>{item.alert ? <i className="cd-pr-dot" title={`${item.alert} awaiting approval`} /> : null}</button>)}
-          </div>
-          {tab === 'pndl' && permissions.create && <button type="button" className="cd-button is-primary" onClick={() => setDialog({ type: 'pndl' })}><Icon name="plus" size={16} />Add booking request</button>}
-          {tab === 'dnpl' && <div className="cd-pr-tabactions">
-            {permissions.create && <button type="button" className="cd-button" onClick={() => setDialog({ type: 'dnpl' })}><Icon name="plus" size={16} />Lift a coil</button>}
-            {permissions.edit && <button type="button" className="cd-button is-primary" disabled={!selectedCoils.length} onClick={() => setDialog({ type: 'link' })}><Icon name="trend" size={16} />Link price{selectedCoils.length ? ` (${selectedCoils.length})` : ''}</button>}
-          </div>}
-        </div>
-
-        <div className="cd-pr-scroll" role="tabpanel" id="bk-panel" aria-labelledby={`bk-tab-${tab}`}>
+        <div className="cd-pr-scroll" role="region" id="bk-panel" aria-label={STAGE.title}>
           {tab === 'overview' && <table className="cd-pr-table is-list">
             <thead><tr><th className="is-left">Unit</th><th>Approved qty</th><th>Booked (PNDL)</th><th>Awaiting approval</th><th>Lifted at price</th><th>Pending PNDL</th><th>DNPL unpriced</th><th>Left to book</th><th className="is-left">Booked</th></tr></thead>
             <tbody>
@@ -623,15 +571,9 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
           {tab === 'pndl' && <>
             <div className="cd-dl-summary">
               <p className="cd-dl-rule"><Icon name="clock" size={16} /><span>Booked on or before the <b>{CUTOFF_DAY}th</b>: lift and link the price by that month's last day. Booked after the {CUTOFF_DAY}th: by next month's last day. Quantity not done in time pays <b>${CF_PENALTY_USD_PER_MT}/MT</b> and carries forward one more month; after that, the LME closing price on that month's last day is the final price.</span></p>
-              {(dueSoon > 0 || carriedCount > 0 || closedCount > 0 || penaltyTotal > 0) && <div className="cd-dl-chips">
-                {dueSoon > 0 && <span className="is-warn"><b>{dueSoon}</b> due within 5 days</span>}
-                {carriedCount > 0 && <span className="is-warn"><b>{carriedCount}</b> carried forward</span>}
-                {closedCount > 0 && <span className="is-bad"><b>{closedCount}</b> closed at month-end price</span>}
-                {penaltyTotal > 0 && <span className="is-bad">Penalty <b>${fmtRate(penaltyTotal)}</b></span>}
-              </div>}
             </div>
             <table className="cd-pr-table is-list">
-            <thead><tr><th className="is-left">SI.No</th><th className="is-left">Supplier</th><th className="is-left">Status</th><th>Booked (T)</th><th>Lifted (T)</th><th>Balance (T)</th><th className="is-left">Booked on</th><th className="is-left">Lift / link by</th><th className="is-left">Deadline status</th><th className="is-left">Pricing</th><th>Unit rate in ₹</th><th className="is-left">Qty belongs to unit</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th className="is-left">SI.No</th><th className="is-left">Supplier</th><th className="is-left">Status</th><th>Booked (T)</th><th>Lifted (T)</th><th>Balance (T)</th><th className="is-left">Booked on</th><th className="is-left">Lift / link by</th><th className="is-left">Pricing</th><th>Unit rate in INR</th><th className="is-left">Qty belongs to unit</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {bookings.length === 0 && <tr><td colSpan={10} className="cd-pr-empty">No booking requests for this month yet.</td></tr>}
               {bookings.map((entry, index) => {
@@ -647,7 +589,6 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
                   <td className={`is-num is-strong ${balance < 0 ? 'is-bad' : ''}`}>{live ? fmt(balance, 3) : '—'}</td>
                   <td className="is-left">{dateText(bookingDateOf(entry))}</td>
                   <td className="is-left">{live ? dateText(lifeOf(entry).deadline) : '—'}</td>
-                  <td className="is-left">{live ? <DeadlineBadge life={lifeOf(entry)} final={finalFor(entry, lifeOf(entry))} /> : '—'}</td>
                   <td className="is-left">{pricingText(entry)}</td>
                   <td className="is-num">{num(entry.rate) > 0 ? fmtRate(num(entry.rate)) : '—'}</td>
                   <td className="is-left"><span className="cd-pr-unit">{unitLabel(entry.division, entry.size)}</span></td>
@@ -662,7 +603,7 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
                 </tr>
               })}
             </tbody>
-            {bookings.length > 0 && <tfoot><tr><td /><th className="is-left" colSpan={2}>Approved bookings</th><td className="is-num">{fmt(sum((unit) => unit.booked), 3)}</td><td className="is-num">{fmt(sum((unit) => unit.lifted), 3)}</td><td className="is-num">{fmt(pndlTotal, 3)}</td><td colSpan={7} /></tr></tfoot>}
+            {bookings.length > 0 && <tfoot><tr><td /><th className="is-left" colSpan={2}>Approved bookings</th><td className="is-num">{fmt(sum((unit) => unit.booked), 3)}</td><td className="is-num">{fmt(sum((unit) => unit.lifted), 3)}</td><td className="is-num">{fmt(pndlTotal, 3)}</td><td colSpan={6} /></tr></tfoot>}
           </table></>}
 
           {tab === 'lifted' && (groups.length === 0
@@ -678,7 +619,7 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
                     const pct = stats.bookedKg > 0 ? Math.min(100, (stats.liftedAgainst / stats.bookedKg) * 100) : 0
                     return <button key={group.key} type="button" role="tab" aria-selected={activeGroup?.key === group.key} className={`cd-sg-card ${activeGroup?.key === group.key ? 'is-selected' : ''}`} onClick={() => setGridKey(group.key)}>
                       <strong>{group.strategy.pricingType === 'MASP' ? 'Month Average' : group.strategy.pricingType === 'Period Average' ? strategyTitle(group.strategy).replace('Period Average ', '') && 'Period Average' : group.strategy.pricingType}</strong>
-                      <span className="cd-sg-card-qty">{stats.bookedKg ? <><b>{fmtKg(stats.liftedAgainst)}</b> / {fmtKg(stats.bookedKg)} kg</> : 'No booking yet'}</span>
+                      <span className="cd-sg-card-qty">{stats.bookedKg ? <><b>{fmtKg(stats.liftedAgainst)}</b> / {fmtKg(stats.bookedKg)} KG</> : 'No booking yet'}</span>
                       <span className="cd-sg-card-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
                       <em>{group.coils.length} coil{group.coils.length === 1 ? '' : 's'}</em>
                     </button>
@@ -692,7 +633,7 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
             </>)}
 
           {tab === 'dnpl' && <table className="cd-pr-table is-list">
-            <thead><tr><th className="is-left cd-pr-check"><input type="checkbox" checked={allSelected} disabled={!unpriced.length || !permissions.edit} onChange={() => setSelected(allSelected ? [] : unpriced.map((coil) => coil.id))} aria-label="Select all unpriced coils" /></th><th className="is-left">Supplier</th><th className="is-left">Invoice no</th><th className="is-left">Invoice date</th><th className="is-left">Coil details</th><th>Qty in Kg's</th><th>Total qty in tons</th><th className="is-left">Unit</th><th className="is-left">Price</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th className="is-left cd-pr-check"><input type="checkbox" checked={allSelected} disabled={!unpriced.length || !permissions.edit} onChange={() => setSelected(allSelected ? [] : unpriced.map((coil) => coil.id))} aria-label="Select all unpriced coils" /></th><th className="is-left">Supplier</th><th className="is-left">Invoice no</th><th className="is-left">Invoice date</th><th className="is-left">Coil details</th><th>Qty in Kg's</th><th>Total qty in MT</th><th className="is-left">Unit</th><th className="is-left">Price</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {coilRows.length === 0 && <tr><td colSpan={10} className="cd-pr-empty">No coils lifted yet. Every coil you lift, against a booking or on its own, is listed here.</td></tr>}
               {coilRows.map((coil) => {
@@ -709,7 +650,8 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
                   <td className="is-num">{coil.kg ? fmtKg(coil.kg) : '—'}</td>
                   <td className="is-num is-strong">{fmt(num(coil.tons), 3)}</td>
                   <td className="is-left"><span className="cd-pr-unit">{unitLabel(coil.division, coil.size)}</span></td>
-                  <td className="is-left">{isPriced ? <span className="cd-pr-badge is-good"><i aria-hidden="true" />{strategyTitle(strategy)}</span> : <span className="cd-pr-badge is-warn"><i aria-hidden="true" />Not priced</span>}</td>                  <td className="is-action">
+                  <td className="is-left">{isPriced ? <span className="cd-pr-badge is-good"><i aria-hidden="true" />{strategyTitle(strategy)}</span> : <span className="cd-pr-badge is-warn"><i aria-hidden="true" />Not priced</span>}</td>
+                  <td className="is-action">
                     {permissions.edit && <button type="button" className="cd-icon-button" onClick={() => setDialog(coil.pndlId ? { type: 'lift', entry: coil } : { type: 'dnpl', entry: coil })} aria-label={`Edit coil ${coil.coil}`} title="Edit"><Icon name="pencil" size={15} /></button>}
                     {permissions.delete && <button type="button" className="cd-icon-button is-danger" onClick={() => setDeleting(coil)} aria-label={`Delete coil ${coil.coil}`} title="Delete"><Icon name="trash" size={15} /></button>}
                   </td>
@@ -722,11 +664,10 @@ export default function BookingPage({ permissions, suppliers = [], user }) {
       </section>
     </div>}
 
-    {dialog?.type === 'pndl' && <PndlDialog month={activeMonth} entry={dialog.entry} suppliers={supplierNames} unitsLeft={unitsLeft} isApprover={isApprover} onSave={saveBooking} onClose={() => setDialog(null)} />}
-    {dialog?.type === 'lift' && <CoilDialog mode="lift" month={activeMonth} entry={dialog.entry} suppliers={supplierNames} bookingOptions={optionsWithOwn(dialog.booking, dialog.entry)} lockedBooking={!dialog.entry && dialog.booking?.bookings.length === 1 ? dialog.booking.bookings[0].id : ''} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={() => setDialog(null)} />}
-    {dialog?.type === 'dnpl' && <CoilDialog mode="dnpl" month={activeMonth} entry={dialog.entry} suppliers={supplierNames} bookingOptions={[]} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={() => setDialog(null)} />}
-    {dialog?.type === 'link' && <LinkDialog coils={selectedCoils} sellingDefault={sellingDefault} forecast={forecast} onLink={linkPrice} onClose={() => setDialog(null)} />}
+    {dialog?.type === 'pndl' && dialog.entry && <PndlDialog month={activeMonth} entry={dialog.entry} suppliers={supplierNames} unitsLeft={unitsLeft} isApprover={isApprover} onSave={saveBooking} onClose={() => setDialog(null)} />}
+    {dialog?.type === 'lift' && dialog.entry && <CoilDialog mode="lift" month={activeMonth} entry={dialog.entry} suppliers={supplierNames} bookingOptions={optionsWithOwn(dialog.booking, dialog.entry)} lockedBooking={!dialog.entry && dialog.booking?.bookings.length === 1 ? dialog.booking.bookings[0].id : ''} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={() => setDialog(null)} />}
+    {dialog?.type === 'dnpl' && dialog.entry && <CoilDialog mode="dnpl" month={activeMonth} entry={dialog.entry} suppliers={supplierNames} bookingOptions={[]} settledFor={settledFor} sellingDefault={sellingDefault} onSave={saveCoil} onClose={() => setDialog(null)} />}
     {rejecting && <RejectDialog entry={rejecting} onReject={(note) => review(rejecting, 'rejected', note)} onClose={() => setRejecting(null)} />}
-    {deleting && <DeleteDialog title={deleting.kind === 'dnpl' ? `Delete coil ${deleting.coil || ''}?` : `Delete ${deleting.supplier} · ${fmt(num(deleting.tons), 3)} T?`} message="This entry will be removed and the totals will update." onConfirm={() => remove(deleting)} onClose={() => setDeleting(null)} />}
+    {deleting && <DeleteDialog title={deleting.kind === 'dnpl' ? `Delete coil ${deleting.coil || ''}?` : `Delete ${deleting.supplier} · ${fmt(num(deleting.tons), 3)} MT?`} message="This entry will be removed and the totals will update." onConfirm={() => remove(deleting)} onClose={() => setDeleting(null)} />}
   </div>
 }

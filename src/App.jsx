@@ -13,6 +13,7 @@ import BookingPage from './BookingPage.jsx'
 import MarketPrices from './MarketPrices.jsx'
 import PaymentTracking from './PaymentTracking.jsx'
 import LedgerPage from './LedgerPage.jsx'
+import ReportsPage from './ReportsPage.jsx'
 import { ToastProvider } from './toast.jsx'
 import { SUPPLIER_STORAGE_KEY, loadSuppliers, storeSuppliers, validateSupplier } from './supplier.js'
 import { COMPANY_STORAGE_KEY, isCompanyComplete, loadCompany, storeCompany, validateCompany } from './company.js'
@@ -71,7 +72,7 @@ function initialsFor(name, role) {
 
 function Brand({ light = false }) {
   return <div className={`brand ${light ? 'brand-light' : ''}`}>
-    <span className="brand-mark" aria-hidden="true"><span /><span /></span>
+    <img className="brand-mark brand-logo-img" src="/coptech_logo.png" alt="" width="42" height="42" decoding="async" />
     <span className="brand-word">coptech</span>
   </div>
 }
@@ -379,6 +380,12 @@ function App() {
     const row = role?.active === false ? null : role?.privileges?.payment
     return { view: Boolean(row?.view), create: Boolean(row?.create), edit: Boolean(row?.edit), delete: Boolean(row?.delete) }
   })()
+  // Reports follow the Reports module's privileges.
+  const reportPermissions = (() => {
+    const role = roles.find((item) => item.id === user?.role)
+    const row = role?.active === false ? null : role?.privileges?.reports
+    return { view: Boolean(row?.view), create: Boolean(row?.create), edit: Boolean(row?.edit), delete: Boolean(row?.delete) }
+  })()
   // LME price and SBI TT sit under the Copper Pricing module's privileges.
   const marketPermissions = (() => {
     const role = roles.find((item) => item.id === user?.role)
@@ -392,6 +399,7 @@ function App() {
     if ((view === 'supplier-master' || view === 'division-master' || view === 'booking-strategy') && !masterPermissions.view) return
     if (PROCUREMENT_VIEWS.includes(view) && !procurementPermissions.view) return
     if (view === 'market-prices' && !marketPermissions.view) return
+    if (view.startsWith('reports') && !reportPermissions.view) return
     if ((view === 'payment-tracking' || view === 'ledger') && !paymentPermissions.view) return
     setActiveView(view)
     window.scrollTo({ top: 0 })
@@ -571,16 +579,17 @@ function App() {
   // First sign-in: the guided company setup replaces the whole workspace until it is complete.
   if (!companyReady || setupOpen) return <CompanyOnboarding user={user} company={company} onSave={saveCompany} onFinish={() => setSetupOpen(false)} onSignOut={signOut} />
 
-  const view = ((activeView === 'user-management' || activeView.startsWith('settings-')) && !['admin', 'approver'].includes(user.role)) || ((activeView === 'supplier-master' || activeView === 'division-master' || activeView === 'booking-strategy') && !masterPermissions.view) || (PROCUREMENT_VIEWS.includes(activeView) && !procurementPermissions.view) || (activeView === 'market-prices' && !marketPermissions.view) || ((activeView === 'payment-tracking' || activeView === 'ledger') && !paymentPermissions.view) ? 'dashboard' : activeView
-  return <ToastProvider><CopperDashboard user={user} onSignOut={signOut} activeView={view} onNavigate={navigateTo} canViewMasters={masterPermissions.view} canViewProcurement={procurementPermissions.view} canViewMarket={marketPermissions.view} canViewPayment={paymentPermissions.view}>
+  const view = ((activeView === 'user-management' || activeView.startsWith('settings-')) && !['admin', 'approver'].includes(user.role)) || ((activeView === 'supplier-master' || activeView === 'division-master' || activeView === 'booking-strategy') && !masterPermissions.view) || (PROCUREMENT_VIEWS.includes(activeView) && !procurementPermissions.view) || (activeView === 'market-prices' && !marketPermissions.view) || (activeView.startsWith('reports') && !reportPermissions.view) || ((activeView === 'payment-tracking' || activeView === 'ledger') && !paymentPermissions.view) ? 'dashboard' : activeView
+  return <ToastProvider><CopperDashboard user={user} onSignOut={signOut} activeView={view} onNavigate={navigateTo} canViewMasters={masterPermissions.view} canViewProcurement={procurementPermissions.view} canViewMarket={marketPermissions.view} canViewPayment={paymentPermissions.view} canViewReports={reportPermissions.view}>
     {view === 'supplier-master' && <SupplierMaster suppliers={suppliers} permissions={masterPermissions} onSave={saveSupplier} onDelete={deleteSupplier} onRestore={restoreSupplier} />}
     {view === 'division-master' && <DivisionMaster permissions={masterPermissions} />}
     {view === 'booking-strategy' && <BookingStrategy permissions={masterPermissions} />}
     {view === 'payment-tracking' && <PaymentTracking permissions={paymentPermissions} suppliers={suppliers} />}
     {view === 'ledger' && <LedgerPage permissions={paymentPermissions} suppliers={suppliers} />}
+    {view.startsWith('reports') && <ReportsPage category={view === 'reports' ? 'all' : view.replace('reports-', '')} suppliers={suppliers} onNavigate={navigateTo} />}
     {view === 'market-prices' &&<MarketPrices permissions={marketPermissions} />}
-    {view === 'requirement-gathering' &&<RequirementGathering user={user} permissions={procurementPermissions} />}
-    {view === 'booking' && <BookingPage permissions={procurementPermissions} user={user} suppliers={suppliers.filter((supplier) => supplier.status !== 'inactive')} />}
+    {view === 'requirement-gathering' &&<RequirementGathering user={user} permissions={procurementPermissions} onNavigate={navigateTo} />}
+    {view === 'booking' && <BookingPage permissions={procurementPermissions} onNavigate={navigateTo} user={user} suppliers={suppliers.filter((supplier) => supplier.status !== 'inactive')} />}
     {view.startsWith('settings-') && <SettingsPage key={view} section={view} />}
     {view === 'profile' &&<CompanyProfile company={company} user={user} onSave={saveCompany} />}
     {view === 'user-management' && <UserManagement users={users} roles={roles} currentUser={user} onSaveUser={saveUser} onDeactivateUser={deactivateUser} onReactivateUser={reactivateUser} onSaveRole={saveRole} onSetRoleActive={setRoleActive} onDeleteRole={deleteRole} onSavePrivileges={savePrivileges} />}

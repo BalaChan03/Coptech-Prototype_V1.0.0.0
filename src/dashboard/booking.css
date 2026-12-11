@@ -58,3 +58,27 @@
   .cd-bs-table .is-input { width: 120px; }
   .cd-bs-input { width: 110px; }
 }
+
+/* Booking strategy on phones: each strategy is a card row (name, percentage box, slider underneath). */
+@media (max-width: 700px) {
+  .cd-bs-table, .cd-bs-table tbody, .cd-bs-table tfoot { display: block; width: 100%; }
+  .cd-bs-table thead { display: none; }
+  .cd-bs-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name input' 'range range'; align-items: center; gap: 12px 14px; padding: 14px 2px; border-bottom: 1px solid var(--cd-line); }
+  .cd-bs-table tbody tr:hover { background: transparent; }
+  .cd-bs-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .cd-bs-table td.is-index { display: none; }
+  .cd-bs-table tbody td:nth-child(2) { grid-area: name; }
+  .cd-bs-table tbody td.is-share { display: block; grid-area: range; width: auto; }
+  .cd-bs-table tbody td.is-input { grid-area: input; width: auto; }
+  .cd-bs-table label small { display: block; }
+  .cd-bs-input { width: 112px; }
+  .cd-bs-table tfoot tr { display: flex; align-items: center; justify-content: space-between; padding: 14px 2px 0; border-top: 1px solid var(--cd-inset-border); }
+  .cd-bs-table tfoot td, .cd-bs-table tfoot th { display: block; padding: 0; border: 0; width: auto; }
+  .cd-bs-table tfoot td:first-child, .cd-bs-table tfoot td.is-share { display: none; }
+}
+@media (max-width: 520px) {
+  .cd-bs .cd-st-savebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  .cd-bs .cd-st-savebar > span { grid-column: 1 / -1; margin: 0; text-align: center; }
+  .cd-bs .cd-st-savebar .cd-button { width: 100%; justify-content: center; }
+}
+@media (max-width: 700px) { .cd-bs-table tbody td { border-bottom: 0; } }

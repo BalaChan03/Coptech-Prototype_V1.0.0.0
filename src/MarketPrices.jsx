@@ -172,7 +172,7 @@ function EntryDialog({ kind, entry, onSave, onClose }) {
           <div className="cd-dialog-head">
             <span className="cd-tile"><Icon name={entry ? 'pencil' : 'plus'} size={22} /></span>
             <div className="cd-section-titles">
-              <p className="cd-eyebrow">{isLme ? 'LME copper · USD per tonne' : 'SBI TT · INR per USD'}</p>
+              <p className="cd-eyebrow">{isLme ? 'LME copper · USD per MT' : 'SBI TT · INR per USD'}</p>
               <h2 id="mk-title">{entry ? 'Edit entry' : isLme ? 'Add LME price' : 'Add SBI TT rate'}</h2>
             </div>
             <button className="cd-icon-button" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
@@ -186,7 +186,7 @@ function EntryDialog({ kind, entry, onSave, onClose }) {
               {field('mk-low', 'Low', 'low', { type: 'text', inputMode: 'decimal', autoComplete: 'off', placeholder: '0.0' })}
               {field('mk-close', 'Close', 'close', { type: 'text', inputMode: 'decimal', autoComplete: 'off', placeholder: '0.0' })}
               {field('mk-future', '3-month future closing price', 'future3m', { type: 'text', inputMode: 'decimal', autoComplete: 'off', placeholder: '0.0' })}
-            </> : field('mk-rate', 'SBI TT rate (₹)', 'rate', { type: 'text', inputMode: 'decimal', autoComplete: 'off', placeholder: '0.00' })}
+            </> : field('mk-rate', 'SBI TT rate (INR)', 'rate', { type: 'text', inputMode: 'decimal', autoComplete: 'off', placeholder: '0.00' })}
           </div>
           <div className="cd-dialog-actions">
             <button className="cd-button" type="button" onClick={onClose}>Cancel</button>
@@ -296,7 +296,7 @@ export default function MarketPrices({ permissions }) {
     const lmeRows = inRange(lme, lmeDaily, (row, before) => row.close - before.close)
     const sbiRows = inRange(sbi, sbiDaily, (row, before) => row.rate - before.rate)
     if (which !== 'sbi') {
-      lines.push('', csvLine(['LME copper (USD per tonne)']), csvLine(['Date', 'Time', 'Open', 'High', 'Low', 'Close', 'Change', '3M future close']))
+      lines.push('', csvLine(['LME copper (USD per MT)']), csvLine(['Date', 'Time', 'Open', 'High', 'Low', 'Close', 'Change', '3M future close']))
       lmeRows.forEach((row) => lines.push(csvLine([row.date, row.time, row.open, row.high, row.low, row.close, row.change === null ? '' : Math.round(row.change * 100) / 100, row.future3m])))
     }
     if (which !== 'lme') {
@@ -349,7 +349,7 @@ export default function MarketPrices({ permissions }) {
         </article>
         <article className="cd-mk-ticker">
           <header><b>PREV</b><span>Yesterday's closing</span></header>
-          <strong>{previous ? n2(previous.close, 1) : '—'}</strong><span className="cd-mk-change">USD/t</span>
+          <strong>{previous ? n2(previous.close, 1) : '—'}</strong><span className="cd-mk-change">USD/MT</span>
           <i>{previous ? `${dateText(previous.date)} · ${previous.time}` : 'No earlier session'}</i>
         </article>
         <article className="cd-mk-ticker">
@@ -366,7 +366,7 @@ export default function MarketPrices({ permissions }) {
 
       <section className="cd-card cd-mk-panel" aria-labelledby="mk-lme-title">
         <div className="cd-mk-toolbar">
-          <div className="cd-mk-symbol"><span className="cd-mk-badge">CU</span><div><h2 id="mk-lme-title">LME Copper</h2><p>USD / tonne · 1D · OHLC</p></div></div>
+          <div className="cd-mk-symbol"><span className="cd-mk-badge">CU</span><div><h2 id="mk-lme-title">LME Copper</h2><p>USD / MT · 1D · OHLC</p></div></div>
           <div className="cd-mk-last"><strong>{n2(latest.close, 1)}</strong><Change value={change} digits={1} percent={change !== null ? (change / previous.close) * 100 : null} /></div>
           <div className="cd-mk-tools">
             <button type="button" className={`cd-mk-toggle ${showFuture ? 'is-on' : ''}`} aria-pressed={showFuture} onClick={() => setShowFuture((value) => !value)}><i aria-hidden="true" />3M future close</button>
@@ -387,13 +387,13 @@ export default function MarketPrices({ permissions }) {
 
       <section className="cd-card cd-mk-panel" aria-labelledby="mk-sbi-title">
         <div className="cd-mk-toolbar">
-          <div className="cd-mk-symbol"><span className="cd-mk-badge is-fx">₹</span><div><h2 id="mk-sbi-title">SBI TT</h2><p>INR per USD · 1D</p></div></div>
+          <div className="cd-mk-symbol"><span className="cd-mk-badge is-fx">INR</span><div><h2 id="mk-sbi-title">SBI TT</h2><p>INR per USD · 1D</p></div></div>
           <div className="cd-mk-last"><strong>{n2(sbiLatest.rate)}</strong><Change value={sbiChange} percent={sbiChange !== null ? (sbiChange / sbiPrevious.rate) * 100 : null} /></div>
           <div className="cd-mk-tools">{rangeButtons}</div>
         </div>
         <div className="cd-mk-legend" aria-live="polite">
           <b>{dateText(sbiRow.date)} · {sbiRow.time}</b>
-          <span>TT <em className={sbiPrev && sbiRow.rate < sbiPrev.rate ? 'is-down' : 'is-up'}>₹ {n2(sbiRow.rate)}</em></span>
+          <span>TT <em className={sbiPrev && sbiRow.rate < sbiPrev.rate ? 'is-down' : 'is-up'}>INR {n2(sbiRow.rate)}</em></span>
           {sbiPrev && <Change value={sbiRow.rate - sbiPrev.rate} percent={((sbiRow.rate - sbiPrev.rate) / sbiPrev.rate) * 100} />}
         </div>
         <RateChart rows={data.sbi} range={range} onHover={setSbiHover} />
@@ -411,7 +411,7 @@ export default function MarketPrices({ permissions }) {
           <table className="cd-pr-table is-list">
             {tab === 'lme'
               ? <thead><tr><th className="is-left">Date</th><th className="is-left">Time</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Change</th><th>3M future close</th><th><span className="sr-only">Actions</span></th></tr></thead>
-              : <thead><tr><th className="is-left">Date</th><th className="is-left">Time</th><th>SBI TT (₹)</th><th>Change</th><th><span className="sr-only">Actions</span></th></tr></thead>}
+              : <thead><tr><th className="is-left">Date</th><th className="is-left">Time</th><th>SBI TT (INR)</th><th>Change</th><th><span className="sr-only">Actions</span></th></tr></thead>}
             <tbody>
               {gridRows.map((row) => <tr key={row.id}>
                 <th scope="row" className="is-left">{dateText(row.date)}</th>

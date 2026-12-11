@@ -270,6 +270,9 @@ function read() {
 let state = read()
 const listeners = new Set()
 
+// Another tab of this browser (for example the approver beside the administrator) saved a change.
+if (typeof window !== 'undefined') window.addEventListener('storage', (event) => { if (event.key === KEY) { state = read(); listeners.forEach((listener) => listener()) } })
+
 export function setProcurement(updater) {
   state = typeof updater === 'function' ? updater(state) : updater
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage unavailable */ }

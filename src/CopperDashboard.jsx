@@ -10,6 +10,8 @@ import {
   parsePeriodKey, periodInFiscalYear, periodKey, periodLabel, periodOptions,
 } from './dashboard/data.js'
 import * as fmt from './dashboard/format.js'
+import { useMarket } from './market.js'
+import { markAllRead, markRead, timeAgo, useNotificationList } from './notifications.js'
 import darkCoil from './assets/dashboard/dark-coil.webp'
 import lightCoil from './assets/dashboard/light-coil.webp'
 import './dashboard/dashboard.css'
@@ -150,9 +152,17 @@ const PAGE_TITLES = {
   'settings-password': 'Password expiry',
   'settings-email': 'Email configuration',
   'settings-templates': 'Mail templates',
+  reports: 'Reports',
+  'reports-pending': 'Reports · Pending quantities',
+  'reports-purchase': 'Reports · Purchase & pricing',
+  'reports-pl': 'Reports · Credit, debit & P&L',
+  'reports-planning': 'Reports · Requirement & contract',
+  'reports-market': 'Reports · Market trends',
+  'reports-charges': 'Reports · Charges & blockage',
+  'reports-alerts': 'Reports · Alerts & sales',
 }
 
-function Sidebar({ user, activeView, onNavigate, collapsed, open, onClose, canViewMasters, canViewProcurement, canViewMarket, canViewPayment }) {
+function Sidebar({ user, activeView, onNavigate, collapsed, open, onClose, canViewMasters, canViewProcurement, canViewMarket, canViewPayment, canViewReports }) {
   // Administrators and approvers both manage users, roles and settings.
   const canManage = ['admin', 'approver'].includes(user.role)
   // A group has children; the parent only expands/collapses (or, when the rail is collapsed, opens the first child).
@@ -161,6 +171,10 @@ function Sidebar({ user, activeView, onNavigate, collapsed, open, onClose, canVi
     ...(canViewMasters ? [{ id: 'master-management', label: 'Master management', icon: 'cube', children: [{ id: 'supplier-master', label: 'Supplier master', icon: 'truck' }, { id: 'division-master', label: 'Division master', icon: 'grid' }, { id: 'booking-strategy', label: 'Booking strategy', icon: 'trend' }] }] : []),
     ...(canViewMarket ? [{ id: 'market-prices', label: 'LME & SBI TT', icon: 'trend' }] : []),
     ...(canViewProcurement ? [{ id: 'procurement-planning', label: 'Procurement planning', icon: 'bars', children: [{ id: 'requirement-gathering', label: 'Requirement gathering', icon: 'file' }, { id: 'booking', label: 'Booking', icon: 'receipt' }, ...(canViewPayment ? [{ id: 'payment-tracking', label: 'Payment tracking', icon: 'coins' }, { id: 'ledger', label: 'Ledger', icon: 'inbox' }] : [])] }] : []),
+    ...(canViewReports ? [{ id: 'reports-group', label: 'Reports', icon: 'download', children: [
+      { id: 'reports', label: 'All reports', icon: 'file' }, { id: 'reports-pending', label: 'Pending quantities', icon: 'package' }, { id: 'reports-purchase', label: 'Purchase & pricing', icon: 'coins' },
+      { id: 'reports-pl', label: 'Credit, debit & P&L', icon: 'trend' }, { id: 'reports-planning', label: 'Requirement & contract', icon: 'bars' }, { id: 'reports-market', label: 'Market trends', icon: 'trend' },
+      { id: 'reports-charges', label: 'Charges & blockage', icon: 'shield' }, { id: 'reports-alerts', label: 'Alerts & sales', icon: 'bell' }] }] : []),
     ...(canManage ? [{ id: 'user-management', label: 'User & role management', icon: 'users' }] : []),
     ...(canManage ? [{ id: 'settings', label: 'Settings', icon: 'settings', children: [{ id: 'settings-password', label: 'Password expiry', icon: 'lock' }, { id: 'settings-email', label: 'Email configuration', icon: 'mail' }, { id: 'settings-templates', label: 'Mail templates', icon: 'file' }] }] : []),
   ]
@@ -220,17 +234,33 @@ export function ThemeSwitch({ theme, onToggle }) {
   </button>
 }
 
-function NotificationButton({ alerts, onViewAll }) {
+function NotificationButton({ alerts, role, onOpen, onViewAll }) {
+  const everything = useNotificationList()
+  const items = useMemo(() => everything.filter((item) => item.to === role), [everything, role])
+  const unread = items.filter((item) => !item.read).length
   const [open, setOpen] = useState(false)
   const anchorRef = useDismiss(open, setOpen)
   const attention = alerts.filter((alert) => alert.status.tone === 'warn')
+  const total = unread + attention.length
   return <div className="cd-menu-anchor" ref={anchorRef}>
-    <button className="cd-top-button cd-icon-only" type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={`Alerts, ${attention.length} need attention`} onClick={() => setOpen((value) => !value)}>
+    <button className="cd-top-button cd-icon-only" type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={`Notifications, ${unread} unread, ${attention.length} alerts need attention`} onClick={() => setOpen((value) => !value)}>
       <Icon name="bell" size={22} />
-      {attention.length > 0 && <span className="cd-badge-dot" aria-hidden="true">{attention.length}</span>}
+      {total > 0 && <span className="cd-badge-dot" aria-hidden="true">{total}</span>}
     </button>
-    {open && <div className="cd-popover cd-alert-popover" role="dialog" aria-label="Benefit and loss alerts">
-      <p className="cd-popover-title">Benefit &amp; loss alerts</p>
+    {open && <div className="cd-popover cd-alert-popover cd-notif-popover" role="dialog" aria-label="Notifications and alerts">
+      <div className="cd-notif-head">
+        <p className="cd-popover-title">Approvals &amp; updates{unread > 0 && <b>{unread} new</b>}</p>
+        {unread > 0 && <button type="button" className="cd-link-button" onClick={() => markAllRead(role)}>Mark all read</button>}
+      </div>
+      {items.length === 0
+        ? <p className="cd-notif-empty">Nothing waiting. Approval requests and decisions appear here.</p>
+        : <ul className="cd-notif-list">{items.slice(0, 8).map((item) => <li key={item.id}>
+          <button type="button" className={`cd-notif-item is-${item.tone} ${item.read ? '' : 'is-unread'}`} onClick={() => { markRead(item.id); setOpen(false); onOpen(item.view) }}>
+            <i aria-hidden="true" />
+            <span><strong>{item.title}</strong><small>{item.message}</small><em>{timeAgo(item.at)}</em></span>
+          </button>
+        </li>)}</ul>}
+      <p className="cd-popover-title cd-notif-sub">Benefit &amp; loss alerts</p>
       <ul>{alerts.map((alert) => <li key={alert.key} className={`is-${alert.status.tone}`}><i aria-hidden="true" /><span>{alert.label}</span><strong>{alertValue(alert)}</strong></li>)}</ul>
       <button type="button" className="cd-popover-action" onClick={() => { setOpen(false); onViewAll() }}>View all alerts <Icon name="arrow" size={15} /></button>
     </div>}
@@ -245,7 +275,7 @@ function alertValue(alert) {
 // ---------------------------------------------------------------------------
 // Dashboard
 
-export default function CopperDashboard({ user, onSignOut, activeView = 'dashboard', onNavigate, canViewMasters = false, canViewProcurement = false, canViewMarket = false, canViewPayment = false, children }) {
+export default function CopperDashboard({ user, onSignOut, activeView = 'dashboard', onNavigate, canViewMasters = false, canViewProcurement = false, canViewMarket = false, canViewPayment = false, canViewReports = false, children }) {
   const [theme, setTheme] = useTheme()
   const [collapsed, setCollapsed] = useStoredFlag(SIDEBAR_STORAGE_KEY, false)
   const [navOpen, setNavOpen] = useState(false)
@@ -258,6 +288,17 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
   const [priceSeries, setPriceSeries] = useState('landing')
   const toast = useToast()
   const data = useMemo(() => getDashboardData({ supplier, period }), [supplier, period])
+  // The SBI TT alert follows the latest rate saved on the LME & SBI TT page, so it updates as soon as a new rate is added there.
+  const [marketStore] = useMarket()
+  const alerts = useMemo(() => {
+    const rows = [...marketStore.sbi].sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
+    const latestRate = rows[rows.length - 1]
+    if (!latestRate) return data.alerts
+    const before = rows[rows.length - 2]?.rate ?? latestRate.rate
+    const change = before ? ((latestRate.rate - before) / before) * 100 : 0
+    const status = Math.abs(change) < 0.75 ? { label: 'Stable', tone: 'good', change } : change > 0 ? { label: 'Rising', tone: 'warn', change } : { label: 'Easing', tone: 'good', change }
+    return data.alerts.map((alert) => (alert.key === 'tt' ? { key: 'tt', label: 'SBI TT', value: Number(latestRate.rate), unit: '/USD', status } : alert))
+  }, [data.alerts, marketStore.sbi])
   const [snapshotAt, setSnapshotAt] = useState(() => new Date())
   const now = useNow(30000)
 
@@ -266,6 +307,7 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
   const notify = useCallback((message) => { show({ tone: 'info', title: message, duration: 3000 }) }, [show])
 
   const label = periodLabel(period)
+  const monthName = new Date(period.year, period.month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   const previousLabel = periodLabel(data.purchase.previousPeriod)
   const periodChoices = useMemo(() => periodOptions(latest).map((item) => ({ value: periodKey(item), label: periodLabel(item) })), [latest])
   const fyChoices = useMemo(() => fiscalYearOptions(latest).map((fy) => ({ value: String(fy), label: fiscalYearLabel(fy) })), [latest])
@@ -291,8 +333,8 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
     const rows = [
       ['Coptech copper operations export'], ['Supplier', supplier], ['Period', label], ['Generated', new Date().toLocaleString('en-IN')], [],
       ['Market', 'Value', 'Unit'],
-      ['LME copper price', market.close.toFixed(2), 'USD/t'], ['Previous closing price', market.previous.toFixed(2), 'USD/t'], ['3-month average price', market.average3m.toFixed(2), 'USD/t'],
-      ['SBI TT rate', market.tt.toFixed(2), 'INR/USD'], ['TT cost', market.ttCost.toFixed(2), 'INR/kg'], ['Landing cost', market.landing.toFixed(2), 'INR/kg'], [],
+      ['LME copper price', market.close.toFixed(2), 'USD/MT'], ['Previous closing price', market.previous.toFixed(2), 'USD/MT'], ['3-month average price', market.average3m.toFixed(2), 'USD/MT'],
+      ['SBI TT rate', market.tt.toFixed(2), 'INR/USD'], ['TT cost', market.ttCost.toFixed(2), 'INR/KG'], ['Landing cost', market.landing.toFixed(2), 'INR/KG'], [],
       ['Position', 'Value', 'Unit'],
       ['Required quantity', pndl.required.toFixed(3), 'MT'], ['Booked', pndl.booked.toFixed(3), 'MT'], ['Lifted', pndl.lifted.toFixed(3), 'MT'], ['Pending lifting (PNDL)', pndl.pending.toFixed(3), 'MT'],
       ['Price linked', dnpl.priced.toFixed(3), 'MT'], ['Pending price linking (DNPL)', dnpl.pending.toFixed(3), 'MT'],
@@ -316,13 +358,13 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
     { label: 'Sign out', icon: 'logout', onSelect: onSignOut },
   ]
   const isBoard = activeView === 'dashboard'
-  const mainClass = isBoard ? 'cd-board' : activeView === 'user-management' ? 'cd-page-fit' : activeView === 'supplier-master' ? 'cd-page-master' : activeView === 'market-prices' ? 'cd-page-market' : activeView === 'payment-tracking' ? 'cd-page-payment' : activeView === 'ledger' ? 'cd-page-ledger' : (activeView.startsWith('settings-') || ['booking-strategy', 'requirement-gathering', 'booking'].includes(activeView)) ? 'cd-page-settings' : 'cd-page-form'
+  const mainClass = isBoard ? 'cd-board' : activeView === 'user-management' ? 'cd-page-fit' : activeView === 'supplier-master' ? 'cd-page-master' : activeView === 'market-prices' ? 'cd-page-market' : activeView === 'payment-tracking' ? 'cd-page-payment' : activeView === 'ledger' ? 'cd-page-ledger' : activeView.startsWith('reports') ? 'cd-page-reports' : (activeView.startsWith('settings-') || ['booking-strategy', 'requirement-gathering', 'booking'].includes(activeView)) ? 'cd-page-settings' : 'cd-page-form'
   const firstName = user.name.trim().split(/\s+/)[0]
 
   return <div className={`cd-app ${collapsed ? 'is-collapsed' : ''} ${activeView === 'dashboard' ? 'is-dashboard' : 'is-page'}`} data-theme={theme}>
     <GlyphDefs />
     <a className="cd-skip-link" href="#cd-main">Skip to content</a>
-    <Sidebar user={user} activeView={activeView} onNavigate={onNavigate} collapsed={collapsed} open={navOpen} onClose={closeNav} canViewMasters={canViewMasters} canViewProcurement={canViewProcurement} canViewMarket={canViewMarket} canViewPayment={canViewPayment} />
+    <Sidebar user={user} activeView={activeView} onNavigate={onNavigate} collapsed={collapsed} open={navOpen} onClose={closeNav} canViewMasters={canViewMasters} canViewProcurement={canViewProcurement} canViewMarket={canViewMarket} canViewPayment={canViewPayment} canViewReports={canViewReports} />
     <div className="cd-workspace">
     <header className="cd-topbar">
       <button className="cd-top-button cd-icon-only cd-menu-toggle" type="button" aria-label="Open navigation" aria-controls="cd-sidebar" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Icon name="menu" size={22} /></button>
@@ -337,7 +379,7 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
       </div>}
       <div className="cd-topbar-actions">
         {activeView === 'dashboard' && <button className="cd-top-button cd-export" type="button" onClick={exportCsv}><Icon name="download" size={20} /><span>Export</span></button>}
-        <NotificationButton alerts={data.alerts} onViewAll={() => { if (activeView !== 'dashboard') onNavigate('dashboard'); window.requestAnimationFrame(() => window.requestAnimationFrame(() => scrollToSection('cd-alerts-title'))) }} />
+        <NotificationButton alerts={alerts} role={user.role} onOpen={(view) => { if (view && view !== activeView) onNavigate(view) }} onViewAll={() => { if (activeView !== 'dashboard') onNavigate('dashboard'); window.requestAnimationFrame(() => window.requestAnimationFrame(() => scrollToSection('cd-alerts-title'))) }} />
         <ThemeSwitch theme={theme} onToggle={toggleTheme} />
         <PopoverMenu label="Account" items={profileItems} className="cd-profile-menu"
           header={<div className="cd-menu-header"><strong>{user.name}</strong><small>{user.email}</small></div>}
@@ -368,8 +410,8 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
             <h2 id="cd-lme-title">LME copper price</h2>
             <p className="cd-lme-price">{fmt.usd(data.market.close)}</p>
             <div className="cd-lme-meta">
-              <p className="cd-lme-unit">per metric tonne - USD</p>
-              <p className="cd-lme-tt" title={`SBI TT ${fmt.inr(data.market.tt)}/USD`}>TT cost: {fmt.inr(data.market.ttCost)}/kg</p>
+              <p className="cd-lme-unit">per MT - USD</p>
+              <p className="cd-lme-tt" title={`SBI TT ${fmt.inr(data.market.tt)}/USD`}>TT cost: {fmt.inr(data.market.ttCost)}/KG</p>
             </div>
             <dl className="cd-lme-rows">
               <div><dt>Previous closing price</dt><dd>{fmt.usd(data.market.previous)}</dd></div>
@@ -459,14 +501,14 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
             <SectionHead id="cd-prices-title" glyph="chartFrame" eyebrow="Price reference" title={priceSeries === 'landing' ? 'Landing cost' : 'TT cost'}
               actions={<Segmented label="Price granularity" value={granularity} onChange={setGranularity} options={[{ value: 'day', label: 'Day-wise' }, { value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly' }]} />} />
             <LineChart key={`${granularity}-${priceSeries}`} labels={data.prices[granularity].labels} values={data.prices[granularity][priceSeries === 'landing' ? 'landing' : 'ttCost']}
-              format={(value) => `${fmt.inr(value)}/kg`} axisFormat={(value) => fmt.inr(value, 0)}
-              label={`${priceSeries === 'landing' ? 'Landing cost' : 'TT cost'} in rupees per kg, ${granularity === 'day' ? `day-wise for ${label}` : granularity === 'month' ? 'monthly, trailing twelve months' : 'yearly fiscal averages'}`} />
+              format={(value) => `${fmt.inr(value)}/KG`} axisFormat={(value) => fmt.inr(value, 0)}
+              label={`${priceSeries === 'landing' ? 'Landing cost' : 'TT cost'} in rupees per KG, ${granularity === 'day' ? `day-wise for ${label}` : granularity === 'month' ? 'monthly, trailing twelve months' : 'yearly fiscal averages'}`} />
             <Segmented className="cd-series-toggle" label="Price series" value={priceSeries} onChange={setPriceSeries} options={[{ value: 'landing', label: <><i className="cd-series-line" aria-hidden="true" />Landing cost</> }, { value: 'tt', label: <><i className="cd-series-line" aria-hidden="true" />TT cost</> }]} />
           </section>
 
           <section className="cd-card cd-section cd-division-card cd-area-divisions" aria-labelledby="cd-divisions-title">
             <SectionHead id="cd-divisions-title" glyph="nodes" eyebrow="Division-wise operations" title="Requirement, booking, lifting & price linking" subtitle="Monthly quantities split by division." actions={<>{periodChip}{supplierChip}</>} />
-            <GroupedBarChart groups={data.divisions} series={DIVISION_SERIES} format={(value) => fmt.mt(value)} label={`Division-wise quantities in metric tonnes for ${supplier}, ${label}`} />
+            <GroupedBarChart groups={data.divisions} series={DIVISION_SERIES} format={(value) => fmt.mt(value)} label={`Division-wise quantities in MT for ${supplier}, ${label}`} />
             <ul className="cd-legend">
               {DIVISION_SERIES.map((series) => <li key={series.key}><i className={`cd-swatch cd-swatch-${series.key}`} aria-hidden="true" />{series.label} {fmt.mt(data.divisionTotals[series.key])}</li>)}
             </ul>
@@ -507,7 +549,8 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
 
         <div className="cd-grid cd-grid-2">
           <section className="cd-card cd-section cd-charges-card cd-area-charges" aria-labelledby="cd-charges-title">
-            <SectionHead id="cd-charges-title" glyph="coins" eyebrow="Purchase value adjustments" title="Charges breakdown" />
+            <SectionHead id="cd-charges-title" glyph="coins" eyebrow="Purchase value adjustments" title="Charges breakdown" subtitle={`Current month - ${monthName} - ${supplier}`}
+              badge={<span className="cd-count" aria-label={`Month ${monthName}`}>{label}</span>} />
             <dl className="cd-rows cd-rows-loose">
               {Object.entries(data.charges).map(([key, value]) => <div key={key}><dt>{CHARGE_LABELS[key]}</dt><dd>{fmt.rupees(value)}</dd></div>)}
             </dl>
@@ -515,9 +558,9 @@ export default function CopperDashboard({ user, onSignOut, activeView = 'dashboa
 
           <section className="cd-card cd-section cd-alerts-card cd-area-alerts" aria-labelledby="cd-alerts-title">
             <SectionHead id="cd-alerts-title" glyph="bell" eyebrow="Alert" title="Benefit & loss alerts" subtitle={`Auto-refresh - latest available ${label} pricing snapshot - ${fmt.clockTime(snapshotAt)}`}
-              badge={<span className="cd-count" aria-label={`${data.alerts.length} alerts`}>{String(data.alerts.length).padStart(2, '0')}</span>} />
+              badge={<span className="cd-count" aria-label={`${alerts.length} alerts`}>{String(alerts.length).padStart(2, '0')}</span>} />
             <dl className="cd-rows cd-rows-loose cd-alert-rows">
-              {data.alerts.map((alert) => <div key={alert.key}><dt>{alert.label}</dt><dd className={`is-${alert.status.tone}`} title={alert.key === 'exposure' ? 'Annual contract balance still to lift' : `${alert.status.change >= 0 ? '+' : ''}${alert.status.change.toFixed(2)}% vs previous snapshot`}>{alertValue(alert)}</dd></div>)}
+              {alerts.map((alert) => <div key={alert.key}><dt>{alert.label}</dt><dd className={`is-${alert.status.tone}`} title={alert.key === 'exposure' ? 'Annual contract balance still to lift' : `${alert.status.change >= 0 ? '+' : ''}${alert.status.change.toFixed(2)}% vs previous snapshot`}>{alertValue(alert)}</dd></div>)}
             </dl>
           </section>
         </div>

@@ -1,4 +1,4 @@
-// Market data: LME copper (OHLC + 3-month future close, USD/t) and the SBI TT rate (INR per USD).
+// Market data: LME copper (OHLC + 3-month future close, USD/MT) and the SBI TT rate (INR per USD).
 // Kept in the browser for this prototype and seeded with a deterministic sample history.
 
 import { useSyncExternalStore } from 'react'

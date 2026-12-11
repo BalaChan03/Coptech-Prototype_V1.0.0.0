@@ -191,7 +191,7 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
   grid-template-columns: var(--cd-sidebar-w) minmax(0, 1fr);
   isolation: isolate;
   color: var(--cd-text);
-  background: var(--cd-page-veil), var(--cd-page-image) center top / cover no-repeat, var(--cd-page);
+  background: var(--cd-page);
   font-family: var(--cd-font);
   font-size: 15px;
   line-height: 1.4;
@@ -269,6 +269,10 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
 }
 .cd-sidebar-brand .cd-brand-mark { width: 40px; height: 40px; }
 .cd-brand-mark { flex: 0 0 auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .25)); }
+/* Logo image: round plate that follows the theme (soft glow on dark, light shadow on light). */
+.cd-brand-logo { object-fit: contain; border-radius: 50%; }
+.cd-app[data-theme='dark'] .cd-brand-logo { filter: drop-shadow(0 0 8px rgba(255, 178, 122, .35)) drop-shadow(0 2px 6px rgba(0, 0, 0, .35)); }
+.cd-app[data-theme='light'] .cd-brand-logo { filter: drop-shadow(0 2px 5px rgba(120, 70, 30, .22)); }
 .cd-brand-chart rect { fill: var(--cd-brand-chart); }
 .cd-brand-chart path { stroke: var(--cd-brand-chart); }
 .cd-wordmark {
@@ -339,7 +343,7 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
 .cd-collapse { flex: 0 0 auto; color: var(--cd-muted); }
 .cd-collapse:hover { color: var(--cd-text-strong); }
 .cd-page-heading { min-width: 0; margin-right: auto; }
-.cd-page-name { color: var(--cd-text-strong); font-size: 22px; line-height: 1.2; }
+.cd-page-name { color: var(--cd-text-strong); font-size: 26px; line-height: 1.2; }
 .cd-page-context { overflow: hidden; color: var(--cd-muted); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
 .cd-topbar-filters { display: none; align-items: center; gap: 10px; }
 
@@ -446,8 +450,8 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
   font-weight: 700;
 }
 .cd-profile-copy { display: grid; line-height: 1.15; }
-.cd-profile-copy strong { color: var(--cd-text-strong); font-size: 16px; font-weight: 400; }
-.cd-profile-copy small { color: var(--cd-muted); font-size: 13.5px; }
+.cd-profile-copy strong { color: var(--cd-text-strong); font-size: 18px; font-weight: 600; }
+.cd-profile-copy small { color: var(--cd-muted); font-size: 14.5px; }
 .cd-profile-chevron { margin-left: 8px; color: var(--cd-muted); }
 
 /* ==========================================================================
@@ -933,7 +937,7 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
 .cd-chart { position: relative; margin-top: 14px; border-radius: 10px; font-size: 14.5px; }
 .cd-chart-line { height: 236px; }
 .cd-chart-bars { height: 214px; }
-.cd-price-card .cd-chart { flex: 1; }
+.cd-price-card .cd-chart { flex: 1 1 auto; min-height: 220px; }
 .cd-chart svg { position: absolute; inset: 0; display: block; overflow: visible; }
 .cd-gridline { stroke: var(--cd-grid-line); stroke-width: 1; }
 .cd-gridline-base { stroke: var(--cd-line); }
@@ -1135,7 +1139,7 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
 @media (max-width: 560px) {
   .cd-app { font-size: 14px; }
   .cd-topbar { min-height: 68px; gap: 8px; }
-  .cd-page-name { font-size: 18px; }
+  .cd-page-name { font-size: 21px; }
   .cd-page-context { display: none; }
   .cd-topbar-actions { gap: 6px; }
   .cd-export { width: 44px; min-width: 44px; padding: 0; }
@@ -1144,7 +1148,7 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
   .cd-icon-only { width: 44px; }
   .cd-profile-copy,
   .cd-profile-chevron { display: none; }
-  .cd-avatar { width: 42px; height: 42px; flex-basis: 42px; font-size: 16px; }
+  .cd-avatar { width: 44px; height: 44px; flex-basis: 44px; font-size: 17px; }
   .cd-theme-toggle { --thumb: 30px; width: 70px; height: 38px; padding: 0 9px; }
 }
 
@@ -1177,8 +1181,8 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
 
   /* Top bar */
   .cd-topbar { min-height: calc(var(--s) * 58); gap: calc(var(--s) * 10); padding: calc(var(--s) * 8) calc(var(--s) * 16); }
-  .cd-page-name { font-size: calc(var(--s) * 17); }
-  .cd-page-context { font-size: calc(var(--s) * 11); }
+  .cd-page-name { font-size: calc(var(--s) * 22); }
+  .cd-page-context { font-size: calc(var(--s) * 12); }
   .is-dashboard .cd-topbar-filters { display: flex; gap: calc(var(--s) * 8); }
   .cd-topbar-actions { gap: calc(var(--s) * 8); }
   .cd-top-button { min-width: calc(var(--s) * 36); height: calc(var(--s) * 36); gap: calc(var(--s) * 6); border-radius: calc(var(--s) * 8); padding: 0 calc(var(--s) * 12); font-size: calc(var(--s) * 12.5); }
@@ -1189,11 +1193,11 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
   .cd-theme-toggle.is-light .cd-theme-thumb { left: calc(100% - var(--thumb) - var(--s) * 3); }
   .cd-theme-icon { width: calc(var(--s) * 15); height: calc(var(--s) * 15); }
   .cd-badge-dot { top: calc(var(--s) * 2); right: calc(var(--s) * 2); min-width: calc(var(--s) * 15); height: calc(var(--s) * 15); border-width: calc(var(--s) * 1.5); padding: 0 calc(var(--s) * 3); font-size: calc(var(--s) * 9); }
-  .cd-profile { min-height: calc(var(--s) * 40); gap: calc(var(--s) * 9); }
-  .cd-avatar { width: calc(var(--s) * 34); height: calc(var(--s) * 34); flex-basis: calc(var(--s) * 34); font-size: calc(var(--s) * 13); }
-  .cd-profile-copy strong { font-size: calc(var(--s) * 12.5); }
-  .cd-profile-copy small { font-size: calc(var(--s) * 10.5); }
-  .cd-profile-chevron { width: calc(var(--s) * 15); height: calc(var(--s) * 15); margin-left: calc(var(--s) * 4); }
+  .cd-profile { min-height: calc(var(--s) * 46); gap: calc(var(--s) * 9); }
+  .cd-avatar { width: calc(var(--s) * 40); height: calc(var(--s) * 40); flex-basis: calc(var(--s) * 40); font-size: calc(var(--s) * 15); }
+  .cd-profile-copy strong { font-size: calc(var(--s) * 16); }
+  .cd-profile-copy small { font-size: calc(var(--s) * 12.5); }
+  .cd-profile-chevron { width: calc(var(--s) * 18); height: calc(var(--s) * 18); margin-left: calc(var(--s) * 4); }
 
   /* Filter chips (top bar and board only; other pages keep their own sizes) */
   .cd-topbar .cd-chip, .cd-board .cd-chip { height: calc(var(--s) * 32); border-radius: calc(var(--s) * 7); }
@@ -1348,3 +1352,113 @@ html:has(.cd-app[data-theme='light']) { background: #efece8; }
   .cd-card, .cd-stage, .cd-chip, .cd-segmented button.is-selected, .cd-status { border: 1px solid CanvasText; }
   .cd-progress > span { background: Highlight; }
 }
+
+/* Notifications in the bell: approval requests and decisions */
+.cd-notif-popover { width: min(400px, calc(100vw - 28px)); }
+/* Phone: the bell sits mid-bar, so pin the panel to the screen edges instead of the bell. */
+@media (max-width: 640px) {
+  .cd-notif-popover { position: fixed; top: 76px; right: 12px; left: 12px; width: auto; max-height: calc(100dvh - 92px); overflow-y: auto; overscroll-behavior: contain; }
+  .cd-notif-popover .cd-notif-list { max-height: 38dvh; }
+}
+.cd-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cd-notif-head .cd-popover-title { margin-bottom: 8px; }
+.cd-notif-head .cd-popover-title b { margin-left: 8px; border-radius: 999px; padding: 1px 8px; color: #fff; background: var(--cd-badge); font-size: 11px; letter-spacing: .04em; }
+.cd-notif-head .cd-link-button { margin-bottom: 6px; font-size: 12.5px; }
+.cd-notif-empty { margin: 0 0 10px; border-top: 1px solid var(--cd-line); padding: 12px 0; color: var(--cd-muted); font-size: 13.5px; }
+.cd-notif-list { display: grid; max-height: 320px; margin-bottom: 8px; overflow-y: auto; }
+.cd-alert-popover .cd-notif-list li { display: block; border-top: 1px solid var(--cd-line); padding: 0; }
+.cd-notif-item { width: 100%; display: flex; align-items: flex-start; gap: 10px; border: 0; border-radius: 10px; padding: 10px 8px; color: var(--cd-text); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.cd-notif-item:hover { background: var(--cd-inset); }
+.cd-notif-item:focus-visible { outline: 2px solid var(--cd-focus); outline-offset: -2px; }
+.cd-alert-popover .cd-notif-item i { width: 9px; height: 9px; flex: 0 0 9px; margin-top: 6px; border-radius: 50%; background: var(--cd-line); }
+.cd-notif-item.is-unread i { background: var(--cd-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-accent) 25%, transparent); }
+.cd-notif-item.is-good.is-unread i { background: var(--cd-good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-good) 25%, transparent); }
+.cd-notif-item.is-bad.is-unread i { background: var(--cd-bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-bad) 25%, transparent); }
+.cd-notif-item > span { display: grid; gap: 2px; min-width: 0; }
+.cd-notif-item strong { color: var(--cd-text-strong); font-size: 14px; font-weight: 700; }
+.cd-notif-item:not(.is-unread) strong { font-weight: 400; }
+.cd-notif-item small { color: var(--cd-muted); font-size: 12.5px; line-height: 1.4; }
+.cd-notif-item em { color: var(--cd-faint); font-size: 11.5px; font-style: normal; }
+.cd-notif-sub { margin: 4px 0 2px; border-top: 1px solid var(--cd-line); padding-top: 10px; }
+
+/* Blurred page background image (both themes); veil + page colour stay on .cd-app */
+.cd-app::before {
+  content: '';
+  position: fixed;
+  inset: -24px;
+  z-index: -1;
+  background: var(--cd-page-veil), var(--cd-page-image) center top / cover no-repeat;
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* Glassmorphism cards: translucent fill, strong backdrop blur, soft light rim. Both themes. */
+.cd-app[data-theme='dark'] { --cd-glass: linear-gradient(160deg, rgba(48, 84, 148, .34) 0%, rgba(14, 36, 78, .46) 100%); --cd-glass-edge: rgba(255, 255, 255, .1); }
+.cd-app[data-theme='light'] { --cd-glass: linear-gradient(160deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .34) 100%); --cd-glass-edge: rgba(255, 255, 255, .75); }
+.cd-app .cd-card {
+  background: var(--cd-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  backdrop-filter: blur(20px) saturate(1.35);
+  box-shadow: 0 10px 34px rgba(10, 20, 40, .16), inset 0 1px 0 var(--cd-glass-edge);
+}
+.cd-app[data-theme='dark'] .cd-card { box-shadow: 0 14px 38px rgba(0, 4, 16, .38), inset 0 1px 0 var(--cd-glass-edge); }
+
+/* Slim scrollbars with no arrow buttons, in the sidebar and every scrolling area of the app. */
+:where(.cd-app, .cd-app *) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--cd-text-strong) 30%, transparent) transparent; }
+.cd-app ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.cd-app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.cd-app ::-webkit-scrollbar-track { background: transparent; }
+.cd-app ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--cd-text-strong) 30%, transparent); background-clip: content-box; }
+.cd-app ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--cd-accent) 70%, transparent); background-clip: content-box; }
+
+/* Keep the menu inside the sidebar: a long label must not widen the column and push the highlight past the edge. */
+.cd-nav { grid-template-columns: minmax(0, 1fr); }
+.cd-nav-group, .cd-nav-sub { min-width: 0; }
+.cd-nav-sub { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cd-nav-item { max-width: 100%; box-sizing: border-box; }
+.cd-nav-item > span { white-space: nowrap; }
+
+/* Sub-menu labels wrap onto a second line instead of stretching the highlight past the sidebar. */
+.cd-nav-sub .cd-nav-item > span { white-space: normal; }
+.cd-nav-sub .cd-nav-item { min-width: 0; }
+
+/* Selected menu item: a light copper tint with an accent bar instead of a solid filled block. */
+.cd-nav-item.is-active { position: relative; border-color: color-mix(in srgb, var(--cd-accent) 38%, transparent); color: var(--cd-text-strong); background: color-mix(in srgb, var(--cd-accent) 14%, transparent); box-shadow: none; }
+.cd-nav-item.is-active::before { content: ''; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--cd-accent); }
+.cd-nav-item.is-active > svg { color: var(--cd-accent); }
+.cd-nav-item.is-active:hover { background: color-mix(in srgb, var(--cd-accent) 20%, transparent); }
+
+/* The group's single column must follow the sidebar width, not the widest label inside it. */
+.cd-nav-group { grid-template-columns: minmax(0, 1fr); }
+.cd-nav-item { min-width: 0; }
+
+/* Long menu names wrap onto a second line instead of being cut off with "…". */
+.cd-nav-item > span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; overflow-wrap: anywhere; }
+.is-collapsed .cd-nav-item > span { display: none; }
+
+/* Small screens: the page title shrinks to one line instead of running under the buttons. */
+@media (max-width: 1023px) {
+  .cd-topbar { gap: 8px; }
+  .cd-page-heading { flex: 1 1 0; min-width: 0; margin-right: 0; }
+  .cd-page-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(16px, 4.6vw, 22px); }
+  .cd-topbar-actions { flex: none; }
+}
+/* Phones: smaller top bar controls (menu, bell, theme switch, avatar). */
+@media (max-width: 560px) {
+  .cd-topbar { min-height: 58px; }
+  .cd-top-button { height: 36px; min-width: 36px; border-radius: 10px; }
+  .cd-icon-only { width: 36px; }
+  .cd-top-button > svg { width: 19px; height: 19px; }
+  .cd-theme-toggle { --thumb: 24px; width: 58px; height: 32px; padding: 0 7px; }
+  .cd-theme-icon { width: 14px; height: 14px; }
+  .cd-avatar { width: 36px; height: 36px; flex-basis: 36px; font-size: 14px; }
+  .cd-badge-dot { min-width: 16px; height: 16px; font-size: 10px; }
+  .cd-page-name { font-size: clamp(15px, 4.2vw, 19px); }
+}
+@media (max-width: 480px) {
+  .cd-topbar-actions { gap: 4px; }
+  .cd-topbar .cd-export span { display: none; }
+}
+
+/* Tooltips are drawn in a fixed layer so no card edge can cut them. */
+.cd-tooltip.cd-tooltip-fixed { position: fixed; z-index: 1200; transform: none; max-width: calc(100vw - 16px); }
